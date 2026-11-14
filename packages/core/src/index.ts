@@ -5,3 +5,4 @@ export * from './i18n/index.ts';
 export * from './ids.ts';
 export * from './text.ts';
 export * from './roster.ts';
+export * from './media.ts';

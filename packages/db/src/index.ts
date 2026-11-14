@@ -7,3 +7,4 @@ export * from './repos/questions.ts';
 export * from './repos/curriculum.ts';
 export * from './repos/roster.ts';
 export * from './seed.ts';
+export * from './repos/media.ts';

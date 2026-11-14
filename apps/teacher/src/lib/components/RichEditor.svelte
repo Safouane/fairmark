@@ -13,8 +13,12 @@
   import SquareDashed from '@lucide/svelte/icons/square-dashed';
   import Undo2 from '@lucide/svelte/icons/undo-2';
   import Redo2 from '@lucide/svelte/icons/redo-2';
+  import ImageIcon from '@lucide/svelte/icons/image';
   import { BlankNode } from '#lib/editor/blank-node.ts';
+  import { MediaImage } from '#lib/editor/media-node.ts';
+  import { addImage, resolveMedia } from '#lib/media/resolve.ts';
   import { t } from '#lib/prefs.svelte.ts';
+  import { errorMessage, toasts } from '#lib/toast.svelte.ts';
 
   let {
     html,
@@ -37,6 +41,11 @@
   let tick = $state(0); // re-evaluates toolbar active states
   let math = $state<{ latex: string; pos: number | null } | null>(null);
   let mathInput = $state<HTMLInputElement | null>(null);
+  let fileInput = $state<HTMLInputElement | null>(null);
+  let processing = $state(false);
+  /** Alt-text box for the image just inserted (or clicked). */
+  let altEdit = $state<{ pos: number; alt: string } | null>(null);
+  let altInput = $state<HTMLInputElement | null>(null);
 
   const blankIds = (ed: Editor): string[] => {
     const ids: string[] = [];
@@ -59,8 +68,31 @@
           blockOptions: { onClick: (node, pos) => (math = { latex: String(node.attrs.latex ?? ''), pos }) },
         }),
         BlankNode,
+        MediaImage.configure({ resolve: resolveMedia }),
       ],
-      editorProps: { attributes: { 'aria-label': label, role: 'textbox', 'aria-multiline': 'true', class: 'prose' } },
+      editorProps: {
+        attributes: { 'aria-label': label, role: 'textbox', 'aria-multiline': 'true', class: 'prose' },
+        // Screenshots and photos can be pasted or dropped straight into the question.
+        handlePaste: (_view, event) => {
+          const files = imageFiles(event.clipboardData?.files);
+          if (!files.length) return false;
+          void insertImages(files, null);
+          return true;
+        },
+        handleDrop: (view, event) => {
+          const files = imageFiles(event.dataTransfer?.files);
+          if (!files.length) return false;
+          event.preventDefault();
+          const at = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? null;
+          void insertImages(files, at);
+          return true;
+        },
+        handleClickOn: (_view, pos, node) => {
+          if (node.type.name !== 'mediaImage') return false;
+          altEdit = { pos, alt: String(node.attrs.alt ?? '') };
+          return false;
+        },
+      },
       // Deferred: TipTap can dispatch while Svelte is rendering (e.g. on hot reload), where state writes are not allowed.
       onTransaction: () => queueMicrotask(() => tick++),
       onUpdate: ({ editor: ed }) => {
@@ -91,6 +123,43 @@
       .insertContentAt(at, { type: 'blank', attrs: { id: `b${n}` } })
       .setTextSelection(at + 1)
       .run();
+  }
+
+  const imageFiles = (list: FileList | null | undefined): File[] => [...(list ?? [])].filter((f) => f.type.startsWith('image/'));
+
+  /** Compress, store and insert images at `at` (or the caret), then ask for a description. */
+  async function insertImages(files: File[], at: number | null) {
+    if (!editor || !files.length) return;
+    processing = true;
+    try {
+      let pos = at ?? editor.state.selection.to;
+      for (const file of files) {
+        const info = await addImage(file);
+        const alt = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        editor.chain().focus().insertContentAt(pos, { type: 'mediaImage', attrs: { media: info.sha256, alt } }).run();
+        // find where the node landed (block insertion may shift it past a paragraph boundary)
+        let found = -1;
+        editor.state.doc.descendants((n, p) => {
+          if (found < 0 && n.type.name === 'mediaImage' && n.attrs.media === info.sha256 && p >= pos - 2) found = p;
+        });
+        if (found >= 0) {
+          altEdit = { pos: found, alt };
+          pos = found + 1;
+        }
+      }
+      queueMicrotask(() => altInput?.select());
+    } catch (err) {
+      toasts.show(errorMessage(err), { tone: 'error' });
+    } finally {
+      processing = false;
+    }
+  }
+
+  function applyAlt() {
+    if (!editor || !altEdit) return;
+    const { pos, alt } = altEdit;
+    editor.chain().focus().setNodeSelection(pos).updateAttributes('mediaImage', { alt: alt.trim() }).run();
+    altEdit = null;
   }
 
   /** Where a new formula goes: the caret position when the formula box was opened. */
@@ -139,6 +208,23 @@
     {#if allowBlanks}
       <button type="button" class="text" onclick={insertBlank}><SquareDashed size={16} /> {t('editor.blank')}</button>
     {/if}
+    <button type="button" class="text" disabled={processing} onclick={() => fileInput?.click()}>
+      <ImageIcon size={16} /> {processing ? t('editor.imageProcessing') : t('editor.image')}
+    </button>
+    <input
+      bind:this={fileInput}
+      class="visually-hidden"
+      type="file"
+      accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"
+      multiple
+      tabindex="-1"
+      aria-hidden="true"
+      onchange={(e) => {
+        const files = imageFiles(e.currentTarget.files);
+        e.currentTarget.value = '';
+        void insertImages(files, null);
+      }}
+    />
     <span class="grow"></span>
     <button type="button" title="Ctrl+Z" aria-label="Undo" onclick={() => editor?.chain().focus().undo().run()}><Undo2 size={16} /></button>
     <button type="button" title="Ctrl+Y" aria-label="Redo" onclick={() => editor?.chain().focus().redo().run()}><Redo2 size={16} /></button>
@@ -163,6 +249,26 @@
       <span class="math-preview" dir="ltr">{@html mathPreview}</span>
       <button type="button" class="primary" onclick={applyMath}>{t('editor.insert')}</button>
       <button type="button" class="text" onclick={() => (math = null)}>{t('editor.cancel')}</button>
+    </div>
+  {/if}
+
+  {#if altEdit}
+    <div class="math-row">
+      <label class="alt-label" for="alt-input">{t('editor.imageAlt')}</label>
+      <input
+        id="alt-input"
+        bind:this={altInput}
+        bind:value={altEdit.alt}
+        placeholder={t('editor.imageAltHint')}
+        onkeydown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            applyAlt();
+          } else if (e.key === 'Escape') altEdit = null;
+        }}
+      />
+      <button type="button" class="primary" onclick={applyAlt}>{t('editor.save')}</button>
+      <button type="button" class="text" onclick={() => (altEdit = null)}>{t('common.close')}</button>
     </div>
   {/if}
 
@@ -278,6 +384,34 @@
   }
   .surface :global(.ProseMirror-selectednode) {
     outline: 2px solid var(--accent);
+  }
+  .alt-label {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .toolbar button:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .surface :global(.media-figure) {
+    margin: var(--space-2) 0;
+    display: inline-block;
+    max-width: 100%;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+  .surface :global(.media-figure img) {
+    display: block;
+    max-width: 100%;
+    max-height: 360px;
+    border-radius: var(--radius-sm);
+  }
+  .surface :global(.media-figure.missing) {
+    min-width: 120px;
+    min-height: 60px;
+    border: 1px dashed var(--danger);
   }
   .surface :global([data-type='inline-math']) {
     cursor: pointer;

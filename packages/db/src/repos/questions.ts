@@ -2,6 +2,7 @@ import { newId } from '@fairmark/core/ids';
 import { canonicalize, sha256Hex } from '@fairmark/core/log';
 import { Question, type QuestionType } from '@fairmark/core/schema';
 import { htmlToText, snippet, toFtsQuery } from '@fairmark/core/text';
+import { mediaIdsInHtml } from '@fairmark/core/media';
 import type { SqlValue } from '../driver.ts';
 import type { Store } from '../store.ts';
 import { RepoError } from './banks.ts';
@@ -169,6 +170,12 @@ export async function saveQuestion(db: Store, input: SaveQuestionInput): Promise
   return db.write(async (tx) => {
     const [bank] = await db.select<{ id: string }>('SELECT id FROM banks WHERE id = ? AND deleted_at IS NULL', [input.bankId]);
     if (!bank) throw new RepoError('not_found', 'Bank not found', 'err.notFound');
+    // Every image the question shows must exist: an exported exam has to be self-contained.
+    const media = mediaIdsInHtml(q.stemHtml);
+    if (media.length) {
+      const [found] = await db.select<{ n: number }>('SELECT COUNT(*) AS n FROM media WHERE sha256 IN (SELECT value FROM json_each(?))', [JSON.stringify(media)]);
+      if (Number(found?.n) !== media.length) throw new RepoError('invalid', 'stemHtml: references an image that is not stored', 'err.imageMissing');
+    }
     const [existing] = await db.select<{ revision: number; bank_id: string }>('SELECT revision, bank_id FROM questions WHERE id = ? AND deleted_at IS NULL', [q.id]);
     const revision = existing ? Number(existing.revision) + 1 : 1;
 

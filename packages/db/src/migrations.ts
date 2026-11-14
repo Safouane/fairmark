@@ -306,4 +306,25 @@ BEGIN
 END;
 `,
   },
+  {
+    version: 2,
+    name: 'question_media',
+    sql: /* sql */ `
+-- Content-addressed question images. Base64 text keeps every driver (Rust IPC, WASM, node)
+-- on plain JSON values; images are compressed first, so the overhead stays small.
+-- Stored in the database itself, so VACUUM INTO backups always include them.
+CREATE TABLE media (
+  sha256     TEXT PRIMARY KEY CHECK (length(sha256) = 64),
+  mime       TEXT NOT NULL CHECK (mime IN ('image/webp', 'image/png', 'image/jpeg')),
+  width      INTEGER NOT NULL CHECK (width > 0),
+  height     INTEGER NOT NULL CHECK (height > 0),
+  size       INTEGER NOT NULL CHECK (size > 0),
+  data       TEXT NOT NULL,
+  created_at TEXT NOT NULL
+) STRICT;
+CREATE TRIGGER media_no_update BEFORE UPDATE ON media BEGIN
+  SELECT RAISE(ABORT, 'media is immutable (content-addressed)');
+END;
+`,
+  },
 ];

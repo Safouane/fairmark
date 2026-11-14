@@ -189,6 +189,13 @@ const fr = {
   "err.invalidParent": "Cet élément ne peut pas être placé ici.",
   "err.hasChildren": "Supprimez ou déplacez d’abord ses éléments.",
   "err.inUse": "Encore utilisé par des questions ou des leçons : suppression impossible.",
+  "editor.image": "Image",
+  "editor.imageProcessing": "Traitement…",
+  "editor.imageAlt": "Description de l’image",
+  "editor.imageAltHint": "Ce que montre l’image (lu par les lecteurs d’écran)",
+  "err.imageFormat": "Format d’image non pris en charge (PNG, JPEG, WebP, GIF ou BMP).",
+  "err.imageTooLarge": "Image trop volumineuse (20 Mo au maximum).",
+  "err.imageMissing": "L’énoncé contient une image introuvable. Réinsérez-la.",
 } as const;
 
 export type MessageKey = keyof typeof fr;
@@ -378,6 +385,13 @@ const en: Messages = {
   "err.invalidParent": "This item cannot be placed here.",
   "err.hasChildren": "Delete or move its children first.",
   "err.inUse": "Still used by questions or lessons, so it cannot be deleted.",
+  "editor.image": "Image",
+  "editor.imageProcessing": "Processing…",
+  "editor.imageAlt": "Image description",
+  "editor.imageAltHint": "What the image shows (read by screen readers)",
+  "err.imageFormat": "Unsupported image format (PNG, JPEG, WebP, GIF or BMP).",
+  "err.imageTooLarge": "Image is too large (20 MB maximum).",
+  "err.imageMissing": "The question shows an image that is not stored. Insert it again.",
 };
 
 const ar: Messages = {
@@ -564,6 +578,13 @@ const ar: Messages = {
   "err.invalidParent": "لا يمكن وضع هذا العنصر هنا.",
   "err.hasChildren": "احذف أو انقل عناصره أولا.",
   "err.inUse": "ما زال مستعملا في أسئلة أو دروس، لا يمكن حذفه.",
+  "editor.image": "صورة",
+  "editor.imageProcessing": "جار المعالجة…",
+  "editor.imageAlt": "وصف الصورة",
+  "editor.imageAltHint": "ما تعرضه الصورة (تقرؤه قارئات الشاشة)",
+  "err.imageFormat": "صيغة الصورة غير مدعومة (PNG أو JPEG أو WebP أو GIF أو BMP).",
+  "err.imageTooLarge": "الصورة كبيرة جدا (20 ميغابايت كحد أقصى).",
+  "err.imageMissing": "يحتوي السؤال على صورة غير موجودة. أعد إدراجها.",
 };
 
 export const MESSAGES: Record<Lang, Messages> = { fr, en, ar };
