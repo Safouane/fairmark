@@ -2,3 +2,8 @@ export * from './driver.ts';
 export * from './migrations.ts';
 export * from './migrate.ts';
 export * from './store.ts';
+export * from './repos/banks.ts';
+export * from './repos/questions.ts';
+export * from './repos/curriculum.ts';
+export * from './repos/roster.ts';
+export * from './seed.ts';
