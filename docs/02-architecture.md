@@ -1,0 +1,179 @@
+# 02 · Target architecture
+
+## Goals and constraints
+
+- **Fully offline, air-gapped.** No network at runtime, no CDN, no telemetry. Everything ships in the installer or comes from USB.
+- **Hardware:** modest teacher laptops (8 GB RAM, no GPU) and old classroom PCs (assume an ES2017-era Chromium/Firefox).
+- **Scale:** about 5k questions, 500 students and dozens of exams per year per teacher. Every UI interaction should take under 50 ms.
+- **Languages:** French, Arabic (RTL) and English.
+- **Developer:** a single maintainer with Python experience, so the native/systems layer must stay small.
+
+## Stack decision
+
+**TypeScript for all logic and UI, with Tauri 2 as a thin native shell.**
+
+| Concern | Choice | Why |
+|---|---|---|
+| Desktop shell | **Tauri 2** (WebView2 on Windows) | About a 20 MB installer instead of 100+ MB, native window, no port or browser juggling. Signed MSI/NSIS builds are less likely than PyInstaller binaries to trip antivirus. |
+| UI | **Svelte 5 + SvelteKit** (static SPA adapter) | Small runtime and fast updates; the same framework builds the student runtime. |
+| Domain logic | **TypeScript `packages/core`** | One grading engine shared by the teacher app and the student HTML, which removes v1's triple implementation (audit D6). |
+| Database | **SQLite** via `tauri-plugin-sql` + **Kysely** (typed SQL) | Correct size for one user. Adds FTS5, WAL and online backup. |
+| Validation | **zod** | One schema validates authoring, packages, submissions and imports. |
+| LLM runtime | **llama.cpp `llama-server` sidecar** (default) or **Ollama**, behind one adapter | Both speak the OpenAI-compatible `/v1/chat/completions` API with JSON-schema-constrained output. |
+| Spreadsheets | exceljs | Roster import, results export and Massar grade export. |
+| PDF | HTML/CSS print templates printed to PDF through the WebView | No TeX install needed; v1's A4 print design is reused. |
+| Rust | Tauri config, plugin wiring, sidecar spawn and keychain access only | Keeps the learning curve flat. |
+
+## Repository layout
+
+```
+pnpm workspace
+packages/
+  core/                 pure TS, no DOM, no IO, 100 % unit-tested
+    schema/             zod: QuestionPayload, ExamSnapshot, ExamPackage v1, Submission v1, LogEvent
+    grading/            deterministic engine (MCQ single/multi, T/F, matching, blanks, numeric)
+    ai/                 prompt builders, response JSON schema, criterion → points post-processing
+    log/                canonical JSON, hash chain, checkpoint codes, signature verify
+    analytics/          item analysis, mastery, coverage
+    i18n/               fr / ar / en messages
+  ui/                   design tokens (CSS variables), Svelte components, fonts
+apps/
+  teacher/              SvelteKit SPA + src-tauri/
+  student-runtime/      Svelte → one self-contained exam.html (target es2017)
+  dossier-verifier/     Svelte → one self-contained verify.html
+tools/
+  llm-eval/             golden-set harness for grading prompts and models
+  bench-v1/             v1 benchmark (see 01-audit)
+```
+
+## Data model (SQLite sketch)
+
+Connection settings: `PRAGMA journal_mode=WAL; foreign_keys=ON; synchronous=NORMAL;` All tables are `STRICT`.
+Migrations are versioned. Before each migration and once a day, the app runs `VACUUM INTO 'backups/…'`.
+
+```sql
+-- Curriculum (see 03-traceability)
+curriculum_nodes(id, parent_id, kind /*subject|unit|lesson|objective*/, code, title, position)
+
+-- Question bank
+banks(id, name, subject_node_id)
+questions(id, bank_id, type, stem_html, stem_text /*plain, for search & lists*/, payload JSON /*options|pairs|blanks, zod-validated*/,
+          points REAL, difficulty, model_answer, rubric_json /*criteria with points*/, revision INT, deleted_at, created_at, updated_at)
+question_objectives(question_id, node_id)
+tags(id, name) · question_tags(question_id, tag_id)
+CREATE VIRTUAL TABLE questions_fts USING fts5(stem_text, tags, content='questions', tokenize='unicode61 remove_diacritics 2');
+-- kept in sync with triggers; lists use keyset pagination (WHERE id < ? ORDER BY id DESC LIMIT 50)
+
+-- Exams
+exams(id, title, class_scope, settings JSON, status /*draft|published|archived*/, created_at)
+exam_items(exam_id, position, question_id, points_override)          -- ordered, replaces CSV string + M2M
+exam_versions(id TEXT /*ulid*/, exam_id, n INT, snapshot JSON /*frozen questions + key + points + AI config*/,
+              snapshot_sha256, published_at)                           -- immutable
+
+-- People
+classes(id, name, school_year) · students(id, class_id, massar_code, last_name, first_name, order_number)
+
+-- Collection & grading
+submissions(id, exam_version_id, file_sha256 UNIQUE, raw JSON, duration_s, received_at, device_label)
+submission_students(submission_id, student_id)                        -- pair mode
+answers(id, submission_id, item_position, response JSON,
+        auto_points REAL, ai_points REAL, override_points REAL, override_reason TEXT,
+        final_points REAL GENERATED ALWAYS AS (COALESCE(override_points, ai_points, auto_points, 0)) STORED,
+        status /*graded|needs_ai|needs_review|reviewed*/)
+grading_jobs(id, answer_id, state /*queued|running|done|failed|cancelled*/, attempts, model, request JSON, response JSON,
+             error, queued_at, started_at, finished_at)
+telemetry_events(submission_id, t, kind, detail)
+
+-- Pedagogy & traceability (detailed in 03)
+progressions · lesson_sessions · interventions · intervention_students · evidence_blobs · activity_log
+```
+
+Totals, /20 marks and statistics come from **SQL views** over `answers`, not from parsing JSON blobs (audit D8).
+
+## Formats crossing the air gap
+
+### ExamPackage v1 (embedded in `exam.html`)
+```jsonc
+{
+  "format": "examforger.package/1",
+  "examVersionId": "01JD…",          // ULID of exam_versions row
+  "snapshotSha256": "…",
+  "title": "…", "lang": "fr", "durationMin": 60,
+  "mode": "BLIND",                    // IMMEDIATE | BLIND | HYBRID
+  "settings": { "shuffleItems": true, "shuffleOptions": true, "pairMode": false, "view": "paged" },
+  "roster": [{ "id": "s_…", "label": "…", "class": "TC-3" }],
+  "items": [{ "pos": 1, "type": "MCQ_SINGLE", "stemHtml": "<p>…pre-rendered KaTeX…</p>", "points": 2,
+              "options": [{ "id": "o1", "html": "…" }] }],
+  "key": null                         // present only in IMMEDIATE mode
+}
+```
+- Math is **pre-rendered to HTML at export**, so the runtime ships only the KaTeX CSS and fonts (all 20 woff2 files), no KaTeX JavaScript.
+- Images are WebP files compressed **once at upload** and stored by hash.
+- Blanks are structured (`"blanks": [{ "id": "b1", "accept": ["chat"] }]`); there is no bracket syntax (audit D7).
+
+### Submission v1 (file the student saves)
+```jsonc
+{
+  "format": "examforger.submission/1",
+  "examVersionId": "01JD…", "snapshotSha256": "…",
+  "students": ["s_…"], "startedAt": "…", "submittedAt": "…", "durationS": 2710,
+  "device": "PC-07",                   // optional label typed by teacher at session start
+  "answers": { "1": "o3", "2": ["o1","o4"], "5": { "b1": "chat" }, "9": "free text…" },
+  "events": [{ "t": 812, "kind": "blur" }],
+  "contentSha256": "…"                 // hash of the above for corruption detection
+}
+```
+Filename: `<class>_<order>_<lastname>_<exam>.efsub.json`.
+
+## Exam lifecycle
+
+1. **Draft:** edit freely.
+2. **Publish:** creates an immutable `exam_versions` row containing the snapshot, its hash and an activity-log event. Editing a published exam afterwards creates **version n+1**. Every version keeps accepting submissions forever, which fixes audit D1 and D2.
+3. **Export:** one `exam.html` per class, prebuilt runtime plus the package JSON (one 1–2 MB file).
+4. **Run** (student PC):
+   - The student picks their name, then confirms it.
+   - Autosave is keyed by `examVersionId + studentId` and kept until the next exam starts on that PC (audit D4, D5).
+   - **Save to USB** uses `showSaveFilePicker` when available, otherwise a regular download.
+   - The final screen has a **"Save again"** button.
+5. **Collect:** "Import folder…" selects a USB stick or folder, and the app walks it recursively:
+   - each file is validated with zod and its `contentSha256` checked
+   - files are deduplicated by file hash
+   - each file is matched to its version
+   - everything goes into **one transaction**
+   - an **import report** follows: imported / duplicate / unknown version / corrupted / roster mismatch
+6. **Grade:** deterministic items are scored at import (milliseconds). Open items create `grading_jobs`.
+
+## LLM grading pipeline
+
+```
+answers(needs_ai) ─► grading_jobs(queued) ─► worker (1 at a time, CPU-bound) ─► adapter ─► llama-server / Ollama
+                                                     │                                        │
+                                       progress events to UI                      JSON (schema-constrained)
+                                                     ▼                                        ▼
+                                    core/ai.postprocess(criteria scores) ─► ai_points, confidence, needs_review
+```
+
+- **Queue:** persistent in SQLite. It resumes after a restart, can be cancelled or paused, and shows a progress bar and ETA. The UI never blocks.
+- **Adapter:** `POST /v1/chat/completions` with `response_format: { type: "json_schema", … }`. That covers llama-server natively and Ollama through its OpenAI-compatible endpoint.
+  - `temperature: 0`, fixed `seed`.
+  - The model is **pre-loaded once per run** and unloaded at the end.
+- **Prompt contract:**
+  - The system prompt holds the rubric as a list of criteria with points, the model answer and the language.
+  - The student answer is wrapped in `<student_answer>` delimiters and declared to be data, not instructions (audit A4).
+  - Output schema: `{ criteria: [{ id, met: 0|0.5|1, evidence: "<quote from answer>" }], feedback, confidence }`.
+- **Points are computed in code** from `met × criterion.points`. Partial-credit, threshold and leniency rules are applied deterministically (audit A2).
+- **Review queue:**
+  - confidence below the threshold
+  - parse failure (marked `needs_review`, never scored 0; audit A5)
+  - a non-empty answer that scored 0
+  - optional self-consistency: a second sample disagrees by more than 25 %
+- **Model choice:** `tools/llm-eval` runs candidate prompts and models over a golden set of teacher-graded answers (fr/ar/en) and reports MAE, quadratic-weighted kappa and latency.
+  - The default is the best model at **3–4B parameters in Q4 GGUF** (about 2–2.5 GB RAM).
+  - Models are installed from USB in Settings.
+
+## Packaging and data
+
+- Tauri NSIS installer with the **WebView2 offline installer embedded** (for air-gapped Windows 10 machines). No admin rights needed for a per-user install.
+- Data lives in `%APPDATA%\<App>\`: `app.db`, `blobs/`, `backups/`, `models/`, `logs/`.
+- The `llama-server` binary ships as a Tauri sidecar. The model file is not bundled.
+- A one-time import from v1 (`db.sqlite3`) is described in `07-roadmap.md`, Phase 8.
