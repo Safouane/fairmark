@@ -9,3 +9,4 @@ export * from './media.ts';
 export * from './exam/index.ts';
 export * from './analytics/index.ts';
 export * from './ai/index.ts';
+export * from './planning/index.ts';

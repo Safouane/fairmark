@@ -28,21 +28,25 @@ A manual journal decays within weeks, so the app does not ask teachers to keep a
 | `interventions` | `kind (remediation/support/enrichment), objective_ids, student_ids, plan, sessions, follow_up_exam_version_id, status`. Before/after mastery is computed automatically. |
 | `evidence_blobs` | Content-addressed files (`sha256`, mime, size, original name) stored in `blobs/ab/cd/<sha256>`: board photos, worksheets, scans. |
 
+**Generated sessions.** Planned sessions are derived data, created from the weekly timetable (outside holidays and the school year) and not logged themselves; only what the teacher records about them is. A session counts towards coverage only when it is delivered, and a lesson only when a session marks it finished.
+
 **Suggested interventions.** After each assessment, item analysis finds objectives where a group scored below a threshold (default 50 %). The Today screen then proposes: "7 students below 50 % on objective 3.2 — create a remediation group?" It takes one click and is pre-filled.
 
 ## Event catalogue (written automatically)
 
 | Event `kind` | Emitted when | Payload (key fields) |
 |---|---|---|
-| `progression.set` | A plan is imported or edited | class, node, planned week |
-| `lesson.delivered` / `.postponed` / `.cancelled` | Today screen, one click | session id, nodes, reason, note |
+| `calendar.year_set`, `calendar.break_added` / `_removed`, `timetable.slot_added` / `_removed`, `class.subject_set` | School calendar and weekly timetable set up | dates, class, weekday and times |
+| `progression.set` | A plan is imported, copied or edited (one event per save) | class, source (edit / import / copy), changed lessons and weeks |
+| `lesson.delivered` / `.postponed` / `.cancelled` | Today screen or lesson log, one click | class, date, period, lessons (with "finished"), reason, note |
+| `lesson.reopened` | A mistaken entry is corrected (the session goes back to planned) | previous status, reason |
 | `evidence.attached` | File added anywhere | sha256, mime, linked entity |
 | `exam.published` | Version created | exam id, version, snapshot sha256, objectives |
 | `exam.exported` | `exam.html` generated | version, class, file sha256 |
 | `submissions.imported` | Import committed | version, counts, file hashes |
-| `grading.completed` | Deterministic or AI run done | version, model, prompt hash, counts |
+| `ai.run_started` / `.run_finished` / `.run_cancelled` / `.run_adopted`, `ai.model_*` | AI grading runs and model library | version, model, model sha256, prompt version, counts |
 | `grade.overridden` | Teacher changes a score | answer id, old → new, **reason (required)** |
-| `intervention.created` / `.session` / `.closed` | Remediation workflow | students, objectives, outcome |
+| `intervention.created` / `.session` / `.follow_up_set` / `.closed` | Remediation workflow | students, objectives, source assessment, session notes, outcome with before → after mastery |
 | `correction` | Fixing an earlier entry | `corrects_seq`, explanation |
 | `checkpoint` | Daily, and at every dossier export | head hash, signature |
 | `dossier.exported` | Dossier generated | period, scope, manifest sha256 |

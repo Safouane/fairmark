@@ -2,6 +2,9 @@ import { newId } from '@fairmark/core/ids';
 import { canonicalize } from '@fairmark/core/log';
 import { Question } from '@fairmark/core/schema';
 import { htmlToText } from '@fairmark/core/text';
+import { distribute } from '@fairmark/core/planning';
+import { addSlot, ensureSessions, getCalendar, getProgression, listSessions, logSession, setClassSubject, setProgression } from './repos/planning.ts';
+import { importRoster, listClasses } from './repos/roster.ts';
 import type { Store } from './store.ts';
 
 /** Small deterministic PRNG so demo data is the same on every machine. */
@@ -122,4 +125,48 @@ export async function seedDemoBank(db: Store, count: number, seed = 42, objectiv
     tx.log({ kind: 'demo.seeded', entity: null, payload: { questions: count, banks: bankNames.length, seed }, evidence: [] });
   });
   return { bankIds };
+}
+
+/**
+ * Preview only: a class with a timetable, a progression and the sessions of the term so far
+ * (a few left to fill in, one postponed), so Today and the lesson log show real-looking data.
+ */
+export async function seedDemoPlanning(db: Store, today: string): Promise<void> {
+  const names = ['Alaoui Nadia', 'Benali Omar', 'Tazi Salma', 'Idrissi Hamza', 'Fassi Nour', 'Chraibi Youssef', 'Bennani Imane', 'El Amrani Yasmine', 'Ouazzani Rania', 'Squalli Adam'];
+  const cal = await getCalendar(db, today);
+  const year = `${cal.start.slice(0, 4)}-${Number(cal.start.slice(0, 4)) + 1}`;
+  await importRoster(db, {
+    schoolYear: year,
+    source: 'demo',
+    classes: [{ name: 'TC-3 (démo)', students: names.map((n, i) => ({ orderNumber: i + 1, massarCode: null, lastName: n.split(' ').slice(0, -1).join(' '), firstName: n.split(' ').at(-1)! })) }],
+  });
+  const cls = (await listClasses(db)).find((c) => c.name === 'TC-3 (démo)')!;
+  const [subject] = await db.select<{ id: string }>("SELECT id FROM curriculum_nodes WHERE kind = 'subject' ORDER BY position LIMIT 1");
+  if (!subject) return;
+  await setClassSubject(db, cls.id, subject.id);
+  const lessons = (await getProgression(db, cls.id)).lessons;
+  const weeks = distribute(lessons.length, { yearStart: cal.start, breaks: cal.breaks, from: 1, weeks: 2 });
+  await setProgression(db, cls.id, lessons.map((l, i) => ({ nodeId: l.nodeId, week: weeks[i]! })), 'demo');
+  for (const s of [
+    { weekday: 1, start: '08:30', end: '10:30' },
+    { weekday: 3, start: '10:30', end: '12:30' },
+    { weekday: 4, start: '14:30', end: '16:30' },
+  ])
+    await addSlot(db, { classId: cls.id, ...s });
+  await db.write((tx) => tx.exec('UPDATE timetable_slots SET created_at = ? WHERE class_id = ?', [`${cal.start}T07:00:00.000Z`, cls.id]));
+  await ensureSessions(db, cal.start, today, today);
+  const past = (await listSessions(db, { from: cal.start, to: today, classId: cls.id })).filter((s) => s.date < today);
+  // a lesson takes about 7 sessions here, a little slower than planned; the last two are left to fill in
+  let lesson = 0;
+  let used = 0;
+  for (const [i, s] of past.slice(0, -2).entries()) {
+    if (i === 7) {
+      await logSession(db, s.id, { status: 'postponed', reason: 'Sortie pédagogique' });
+      continue;
+    }
+    const l = lessons[Math.min(lesson, lessons.length - 1)]!;
+    const done = ++used === 7;
+    await logSession(db, s.id, { status: 'delivered', nodes: [{ nodeId: l.nodeId, done }], note: done ? 'Évaluation formative en fin de séance' : '' });
+    if (done) (lesson++, (used = 0));
+  }
 }

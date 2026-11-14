@@ -591,3 +591,22 @@ export async function aiDetails(db: Store, submissionId: string): Promise<Map<st
     }),
   );
 }
+
+export interface GradingOverview {
+  examId: string;
+  title: string;
+  /** Open answers with no grade yet. */
+  needsAi: number;
+  /** Answers the teacher should check. */
+  needsReview: number;
+}
+
+/** Exams with answers still to grade or to review (Today screen). */
+export async function gradingOverview(db: Store): Promise<GradingOverview[]> {
+  const rows = await db.select<{ exam_id: string; title: string; needs_ai: number; needs_review: number }>(
+    `SELECT e.id AS exam_id, e.title, SUM(a.status = 'needs_ai') AS needs_ai, SUM(a.status = 'needs_review') AS needs_review
+       FROM answers a JOIN submissions s ON s.id = a.submission_id JOIN exam_versions v ON v.id = s.exam_version_id JOIN exams e ON e.id = v.exam_id
+      WHERE a.status IN ('needs_ai', 'needs_review') GROUP BY e.id ORDER BY MAX(s.received_at) DESC`,
+  );
+  return rows.map((r) => ({ examId: r.exam_id, title: r.title, needsAi: Number(r.needs_ai), needsReview: Number(r.needs_review) }));
+}

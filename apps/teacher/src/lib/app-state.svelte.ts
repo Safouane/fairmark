@@ -1,6 +1,7 @@
 import { isTauri } from '@tauri-apps/api/core';
-import { localDate, migrate, seedDemoBank, seedDemoCurriculum, Store, systemClock, type Driver, type LogStatus } from '@fairmark/db';
+import { localDate, migrate, seedDemoBank, seedDemoCurriculum, seedDemoPlanning, Store, systemClock, type Driver, type LogStatus } from '@fairmark/db';
 import type { ChainVerdict } from '@fairmark/core/log';
+import { localIsoDate } from '@fairmark/core/planning';
 import { appInfo, backupDatabase, tauriDriver, type AppInfo } from './platform/tauri-driver.ts';
 
 type Phase = 'starting' | 'ready' | 'unavailable' | 'error';
@@ -59,6 +60,7 @@ class AppState {
       else if (fresh) {
         const objectives = await seedDemoCurriculum(store);
         await seedDemoBank(store, 5000, 42, objectives);
+        await seedDemoPlanning(store, localIsoDate(Date.now()));
       }
       this.#store = store;
       this.#resolveReady(store);

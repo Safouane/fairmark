@@ -11,3 +11,5 @@ export * from './repos/media.ts';
 export * from './repos/exams.ts';
 export * from './repos/submissions.ts';
 export * from './repos/ai.ts';
+export * from './repos/planning.ts';
+export * from './repos/support.ts';

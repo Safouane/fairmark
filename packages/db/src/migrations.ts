@@ -392,4 +392,53 @@ CREATE INDEX grading_jobs_answer ON grading_jobs(answer_id);
 ALTER TABLE answers ADD COLUMN ai_job_id TEXT REFERENCES grading_jobs(id) ON DELETE SET NULL;
 `,
   },
+  {
+    version: 4,
+    name: 'planning',
+    sql: /* sql */ `
+-- Which part of the curriculum a class follows (its progression is built from that subject's lessons).
+CREATE TABLE class_subjects (
+  class_id        TEXT PRIMARY KEY REFERENCES classes(id),
+  subject_node_id TEXT NOT NULL REFERENCES curriculum_nodes(id)
+) STRICT;
+
+-- Weekly timetable. Removing a slot keeps the sessions already generated from it.
+CREATE TABLE timetable_slots (
+  id         TEXT PRIMARY KEY,
+  class_id   TEXT NOT NULL REFERENCES classes(id),
+  weekday    INTEGER NOT NULL CHECK (weekday BETWEEN 1 AND 7),
+  start_time TEXT NOT NULL CHECK (start_time GLOB '[0-2][0-9]:[0-5][0-9]'),
+  end_time   TEXT NOT NULL CHECK (end_time GLOB '[0-2][0-9]:[0-5][0-9]' AND end_time > start_time),
+  created_at TEXT NOT NULL,
+  removed_at TEXT
+) STRICT;
+CREATE INDEX timetable_slots_class ON timetable_slots(class_id) WHERE removed_at IS NULL;
+
+-- Holidays and other days without lessons.
+CREATE TABLE calendar_breaks (
+  id         TEXT PRIMARY KEY,
+  start_date TEXT NOT NULL CHECK (start_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  end_date   TEXT NOT NULL CHECK (end_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND end_date >= start_date),
+  label      TEXT NOT NULL
+) STRICT;
+
+-- Sessions are generated from the timetable (one per slot and date) or added by hand (slot_id NULL).
+ALTER TABLE lesson_sessions ADD COLUMN slot_id TEXT REFERENCES timetable_slots(id);
+CREATE UNIQUE INDEX lesson_sessions_slot_date ON lesson_sessions(slot_id, date) WHERE slot_id IS NOT NULL;
+-- A lesson usually takes several sessions: done = 1 when this session finished it.
+ALTER TABLE lesson_session_nodes ADD COLUMN done INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1));
+
+ALTER TABLE interventions ADD COLUMN class_id TEXT REFERENCES classes(id);
+ALTER TABLE interventions ADD COLUMN source_exam_version_id TEXT REFERENCES exam_versions(id);
+ALTER TABLE interventions ADD COLUMN outcome TEXT;
+CREATE TABLE intervention_sessions (
+  id              TEXT PRIMARY KEY,
+  intervention_id TEXT NOT NULL REFERENCES interventions(id) ON DELETE CASCADE,
+  date            TEXT NOT NULL CHECK (date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  note            TEXT,
+  created_at      TEXT NOT NULL
+) STRICT;
+CREATE INDEX intervention_sessions_intervention ON intervention_sessions(intervention_id, date);
+`,
+  },
 ];
