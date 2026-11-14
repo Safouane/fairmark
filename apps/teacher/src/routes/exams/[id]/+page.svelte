@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import { getExam, listClasses, listQuestions, publishExam, setExamItems, updateExam, type ClassSummary, type ExamDetail, type QuestionListItem } from '@fairmark/db';
+  import { getExam, listClasses, listModels, listQuestions, publishExam, setExamItems, updateExam, type AiModel, type ClassSummary, type ExamDetail, type QuestionListItem } from '@fairmark/db';
   import type { ExamConfig } from '@fairmark/core/schema';
   import { LANG_LABELS, LANGS } from '@fairmark/core/i18n';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
@@ -22,6 +22,7 @@
   let title = $state('');
   let config = $state<ExamConfig | null>(null);
   let classes = $state<ClassSummary[]>([]);
+  let models = $state<AiModel[]>([]);
   let exportClass = $state<Record<string, string>>({});
   let busy = $state(false);
 
@@ -39,6 +40,7 @@
       config = $state.snapshot(e.config) as ExamConfig;
     }
     classes = await listClasses(db);
+    models = await listModels(db);
   }
 
   $effect(() => {
@@ -224,6 +226,41 @@
           <label class="check"><input type="checkbox" bind:checked={config.settings.shuffleOptions} onchange={saveConfig} /> {t('builder.shuffleOptions')}</label>
           <label class="check"><input type="checkbox" bind:checked={config.settings.pairMode} onchange={saveConfig} /> {t('builder.pairMode')}</label>
         </section>
+
+        {#if hasOpen}
+          <section class="panel">
+            <h2>{t('builder.ai')}</h2>
+            <label class="field">
+              <span>{t('builder.aiModel')}</span>
+              <select class="select" bind:value={config.ai.modelId} onchange={saveConfig}>
+                <option value={null}>{t('builder.aiModelDefault')}</option>
+                {#each models as m (m.id)}<option value={m.id}>{m.name} · {t(`ai.tier.${m.tier}`)}</option>{/each}
+              </select>
+            </label>
+            <label class="field">
+              <span>{t('builder.aiFeedback')}</span>
+              <select class="select" bind:value={config.ai.feedback} onchange={saveConfig}>
+                {#each ['NONE', 'CONCISE', 'DETAILED'] as const as f (f)}<option value={f}>{t(`builder.aiFeedback.${f}`)}</option>{/each}
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" bind:checked={config.ai.allowPartial} onchange={saveConfig} /> {t('builder.aiPartial')}</label>
+            <label class="field">
+              <span>{t('builder.aiReview')}</span>
+              <input
+                class="input"
+                type="number"
+                min="0"
+                max="100"
+                step="5"
+                value={Math.round(config.ai.reviewBelowConfidence * 100)}
+                onchange={(e) => {
+                  config!.ai.reviewBelowConfidence = Math.min(1, Math.max(0, Number(e.currentTarget.value) / 100));
+                  saveConfig();
+                }}
+              />
+            </label>
+          </section>
+        {/if}
 
         {#if exam.versions.length}
           <section class="panel">

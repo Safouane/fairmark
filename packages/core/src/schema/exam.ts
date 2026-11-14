@@ -14,7 +14,10 @@ export const AiConfig = z.object({
   allowPartial: z.boolean().default(true),
   fullCreditThreshold: z.number().min(0).max(1).default(0.8),
   feedback: z.enum(['NONE', 'CONCISE', 'DETAILED']).default('CONCISE'),
+  /** Per-exam model override (a model library id); null = the app's active model. */
+  modelId: z.string().nullable().default(null),
 });
+export type AiConfig = z.infer<typeof AiConfig>;
 
 export const SnapshotItem = z.object({
   pos: z.number().int().positive(),
@@ -49,7 +52,7 @@ export const ExamConfig = z.object({
   durationMin: z.number().int().positive().max(600).default(55),
   lang: Lang.default('fr'),
   settings: ExamSettings.default({ shuffleItems: false, shuffleOptions: true, pairMode: false, view: 'paged' }),
-  ai: AiConfig.default({ reviewBelowConfidence: 0.6, allowPartial: true, fullCreditThreshold: 0.8, feedback: 'CONCISE' }),
+  ai: AiConfig.default({ reviewBelowConfidence: 0.6, allowPartial: true, fullCreditThreshold: 0.8, feedback: 'CONCISE', modelId: null }),
 });
 export type ExamConfig = z.infer<typeof ExamConfig>;
 

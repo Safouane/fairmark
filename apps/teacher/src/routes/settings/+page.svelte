@@ -2,6 +2,7 @@
   import { LANG_LABELS, LANGS } from '@fairmark/core/i18n';
   import HardDriveDownload from '@lucide/svelte/icons/hard-drive-download';
   import Card from '#lib/components/Card.svelte';
+  import AiSettings from '#lib/components/AiSettings.svelte';
   import { app } from '#lib/app-state.svelte.ts';
   import { prefs, t, type ThemePref } from '#lib/prefs.svelte.ts';
 
@@ -64,6 +65,10 @@
       {:else}
         <p class="muted">{t('record.desktopOnly')}</p>
       {/if}
+    </Card>
+
+    <Card title={t('settings.ai')} wide>
+      <AiSettings />
     </Card>
 
     <Card title={t('settings.about')}>

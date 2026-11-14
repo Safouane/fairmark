@@ -6,6 +6,8 @@
   import { t } from '#lib/prefs.svelte.ts';
   import { goto } from '$app/navigation';
   import { app } from '#lib/app-state.svelte.ts';
+  import { aiWorker } from '#lib/ai-worker.svelte.ts';
+  import Sparkles from '@lucide/svelte/icons/sparkles';
   import Logo from './Logo.svelte';
   import Toasts from './Toasts.svelte';
 
@@ -70,6 +72,12 @@
         <input bind:this={searchBox} type="search" placeholder={t('top.search')} aria-label={t('top.search')} />
         <kbd>Ctrl K</kbd>
       </form>
+      {#each aiWorker.runs.slice(0, 1) as r (r.runId)}
+        <a class="ai-queue" class:paused={r.state === 'paused'} href="/results?exam={r.examId}" title={r.modelName}>
+          <Sparkles size={14} aria-hidden="true" />
+          <span class="tabular">{t('top.aiQueue', { done: r.done, total: r.total })}</span>
+        </a>
+      {/each}
     </header>
     {#if app.mode === 'preview' && app.phase === 'ready'}
       <p class="preview-banner" role="note">{t('preview.banner')}</p>
@@ -82,6 +90,23 @@
 <Toasts />
 
 <style>
+  .ai-queue {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .ai-queue.paused {
+    border-color: var(--warning);
+    color: var(--warning);
+  }
   .shell {
     display: grid;
     grid-template-columns: 232px minmax(0, 1fr);

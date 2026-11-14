@@ -16,7 +16,8 @@
     "./media": "./src/media.ts",
     "./exam": "./src/exam/index.ts",
     "./runtime": "./src/runtime.ts",
-    "./analytics": "./src/analytics/index.ts"
+    "./analytics": "./src/analytics/index.ts",
+    "./ai": "./src/ai/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

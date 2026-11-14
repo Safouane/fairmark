@@ -10,6 +10,7 @@
   import { errorMessage, toasts } from '#lib/toast.svelte.ts';
   import { richHtml } from '#lib/rich-html.ts';
   import ResponseView from '#lib/components/ResponseView.svelte';
+  import AiGradeView from '#lib/components/AiGradeView.svelte';
 
   const id = $derived(page.params.id!);
   let sub = $state<SubmissionDetail | null>(null);
@@ -83,19 +84,20 @@
 
     {#each sub.snapshot.items as item, i (item.pos)}
       {@const a = sub.answers.find((x) => x.pos === item.pos)}
-      <section class="item">
+      <section class="item" id="q{item.pos}">
         <header class="item-head">
           <span class="num">{t('question.label', { n: i + 1 })}</span>
           <span class="muted">{t(`type.${item.payload.type}`)}</span>
           <span class="grow"></span>
           {#if a}
             <span class="status {statusKey(a)}">{t(`results.st.${statusKey(a)}`)}</span>
-            <span class="pts tabular">{a.status === 'needs_ai' && a.overridePoints === null ? '–' : a.finalPoints} / {a.maxPoints}</span>
+            <span class="pts tabular">{(a.status === 'needs_ai' || (a.status === 'needs_review' && a.aiPoints === null)) && a.overridePoints === null ? '–' : a.finalPoints} / {a.maxPoints}</span>
             <button class="btn" onclick={() => (edit = { answerId: a.id, points: String(a.overridePoints ?? a.finalPoints), reason: a.overrideReason ?? '' })}>{t('results.adjust')}</button>
           {/if}
         </header>
         <div class="stem rich-content" use:richHtml={{ html: item.stemHtml }}></div>
         <ResponseView {item} response={a?.response} />
+        {#if a?.ai}<AiGradeView ai={a.ai} {item} />{/if}
         {#if a?.overrideReason}
           <p class="reason">{t('results.overrideReason', { from: a.autoPoints ?? a.aiPoints ?? '–', to: a.overridePoints ?? '', reason: a.overrideReason })}</p>
         {/if}

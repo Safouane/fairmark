@@ -7,9 +7,11 @@ import * as exam from '@fairmark/core/exam';
 import * as grading from '@fairmark/core/grading';
 import * as roster from '@fairmark/core/roster';
 import * as schema from '@fairmark/core/schema';
+import * as ai from '@fairmark/core/ai';
+import { aiWorker } from './ai-worker.svelte.ts';
 import { buildExamFile } from './export/exam-file.ts';
 import { sampleWorkbook } from './platform/workbook.ts';
 
 export function install(store: db.Store): void {
-  (globalThis as Record<string, unknown>).__fairmarkDev = { store, db, exam, grading, roster, schema, buildExamFile, sampleWorkbook };
+  (globalThis as Record<string, unknown>).__fairmarkDev = { store, db, exam, grading, roster, schema, ai, aiWorker, buildExamFile, sampleWorkbook };
 }

@@ -198,9 +198,19 @@ Teacher PCs range from the 4 GB reference laptop (Acer Extensa 215-51: i5-10210U
   - Re-grading selected answers, or a whole exam, with another model creates new grading jobs. It never silently overwrites: the teacher compares and keeps one, and teacher overrides always win.
 - **Comparison:** `tools/llm-eval` results are stored per model, so Settings can show each installed model's measured agreement with teachers and its speed on this PC. The teacher picks on evidence, not on parameter count.
 
+### How it runs (as built in Phase 5)
+
+- **Runtime:** llama.cpp `llama-server` (pinned CPU build, fetched and checksum-verified by `tools/fetch-llama.mjs`, bundled from `src-tauri/resources/llama`). Rust starts it hidden, bound to `127.0.0.1` on a random port, with one slot (`-np 1`, the smallest KV cache), below-normal CPU priority and `--reasoning off`. It sits in a Windows job object, so it dies with the app even after a crash. A stronger PC can point Settings → Advanced at a GPU (Vulkan/CUDA) build of `llama-server`.
+- **Thinking off:** reasoning models (Gemma 4, Qwen3…) otherwise spend the whole token budget thinking and never write the JSON. Requests also send `chat_template_kwargs.enable_thinking = false` (llama-server) or `think: false` (Ollama), and only the reply's `content` is graded, never a reasoning trace.
+- **Transport:** the webview reaches llama-server and Ollama through the Rust `llm_http` command, which only accepts `http://127.0.0.1` and `http://localhost`. The CSP is unchanged.
+- **Queue:** `ai_runs` (one model over one exam version, purpose `grade` or `compare`) and `grading_jobs` (one per answer, with the points, confidence, criteria decisions, feedback, the raw reply and latency). `answers.ai_job_id` points at the grade in use. Jobs survive restarts (in-flight jobs go back to the queue); a job is retried 3 times; 4 failures in a row pause the run with the reason (often "not enough memory").
+- **Memory:** the model is unloaded 90 s after the queue empties, giving the RAM back to Windows. Tiers use the larger of the size in the name and the size implied by the file, because "effective" sizes (Gemma's E2B is a 3.2 GB file) understate the memory needed.
+- **Log events:** `ai.model_added`, `ai.model_activated`, `ai.model_removed`, `ai.run_started`, `ai.run_finished`, `ai.run_cancelled`, `ai.run_adopted` (model name, file sha256 as evidence, prompt version, counts). Individual AI grades stay in `grading_jobs`; teacher overrides are logged as before.
+- **Measured on the development PC** (CPU only, Gemma 4 E2B Q4_K_M, 4 threads): about 20–25 s per answer with thinking off, against 80 s and no usable answer with thinking on. On the sample golden set (19 answers, fr/ar/en): weighted κ 0.87, mean gap 11 % of the points, 68 % within ±10 %, no unusable reply; where it disagreed it was mostly stricter than the teacher (0 instead of partial credit), and those answers land in the review queue. Report: `tools/llm-eval/reports/`. The sample set is small: replace it with real, anonymized answers before choosing a default model.
+
 ## Packaging and data
 
 - Tauri NSIS installer with the **WebView2 offline installer embedded** (for air-gapped Windows 10 machines). No admin rights needed for a per-user install.
 - Data lives in `%APPDATA%\<App>\`: `app.db`, `blobs/`, `backups/`, `models/`, `logs/`.
-- The `llama-server` binary ships as a Tauri sidecar. The model file is not bundled.
+- The `llama-server` binary and its DLLs ship as Tauri resources (`llama/`). Model files are not bundled.
 - A one-time import from v1 (`db.sqlite3`) is described in `07-roadmap.md`, Phase 8.

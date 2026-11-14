@@ -29,6 +29,7 @@
   import Printer from '@lucide/svelte/icons/printer';
   import { app } from '#lib/app-state.svelte.ts';
   import { inbox } from '#lib/inbox.svelte.ts';
+  import AiGradingPanel from '#lib/components/AiGradingPanel.svelte';
   import { prefs, t } from '#lib/prefs.svelte.ts';
   import { errorMessage, toasts } from '#lib/toast.svelte.ts';
   import { canPickFolders, pickFolder, readFolder, readPickedFiles } from '#lib/platform/collect.ts';
@@ -368,6 +369,7 @@
           {/if}
           {#if inbox.lastScan}<p class="hint">{t('results.lastScan', { time: timeFmt.format(inbox.lastScan) })}</p>{/if}
         </section>
+        {#if exam && rows.length}<AiGradingPanel {exam} />{/if}
       </aside>
     </div>
   {/if}
@@ -665,6 +667,11 @@
   .side {
     position: sticky;
     top: 72px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    max-height: calc(100vh - 88px);
+    overflow: auto;
   }
   .panel {
     background: var(--surface);

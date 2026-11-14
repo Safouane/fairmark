@@ -6,6 +6,7 @@ import { Submission, type ExamSnapshot } from '@fairmark/core/schema';
 import type { ScoredSubmission } from '@fairmark/core/analytics';
 import type { Store } from '../store.ts';
 import { RepoError } from './banks.ts';
+import { aiDetails, type AiDetail } from './ai.ts';
 import { getExamVersion } from './exams.ts';
 
 export type ImportOutcome = 'imported' | 'duplicate' | 'invalid' | 'tampered' | 'unknown_version' | 'version_mismatch' | 'unknown_student' | 'conflict';
@@ -292,6 +293,8 @@ export interface AnswerDetail {
   overrideReason: string | null;
   finalPoints: number;
   status: string;
+  /** The AI grade in use (criteria, evidence, feedback, model), if any. */
+  ai: AiDetail | null;
 }
 
 export interface SubmissionDetail {
@@ -333,6 +336,7 @@ export async function getSubmission(db: Store, id: string): Promise<SubmissionDe
     [id],
   );
   const events = await db.select<{ t: number; kind: string }>('SELECT t, kind FROM telemetry_events WHERE submission_id = ? ORDER BY t', [id]);
+  const ai = await aiDetails(db, id);
   const num = (x: number | null) => (x === null ? null : Number(x));
   return {
     id: s.id,
@@ -354,6 +358,7 @@ export async function getSubmission(db: Store, id: string): Promise<SubmissionDe
       overrideReason: a.override_reason,
       finalPoints: Number(a.final_points),
       status: a.status,
+      ai: ai.get(a.id) ?? null,
     })),
     events: events.map((e) => ({ t: Number(e.t), kind: e.kind })),
   };

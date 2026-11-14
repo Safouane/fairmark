@@ -9,3 +9,8 @@ target/
 .DS_Store
 .vscode/*
 !.vscode/extensions.json
+# llama.cpp runtime binaries (fetched by tools/fetch-llama.mjs)
+apps/teacher/src-tauri/resources/llama/*
+!apps/teacher/src-tauri/resources/llama/README.md
+# local dev overrides (e.g. VITE_LLAMA_URL for the AI preview)
+.env*.local

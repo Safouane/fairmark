@@ -327,4 +327,69 @@ CREATE TRIGGER media_no_update BEFORE UPDATE ON media BEGIN
 END;
 `,
   },
+  {
+    version: 3,
+    name: 'ai_grading',
+    sql: /* sql */ `
+-- Model library: GGUF files run by the bundled llama-server, or models already in Ollama.
+-- The teacher swaps models freely; rows are only ever soft-removed so old grades keep their model.
+CREATE TABLE ai_models (
+  id         TEXT PRIMARY KEY,
+  name       TEXT NOT NULL,
+  kind       TEXT NOT NULL CHECK (kind IN ('gguf', 'ollama')),
+  location   TEXT NOT NULL,          -- file path (gguf) or model tag (ollama)
+  size_bytes INTEGER,
+  sha256     TEXT CHECK (sha256 IS NULL OR length(sha256) = 64),
+  tier       TEXT NOT NULL CHECK (tier IN ('light', 'standard', 'large')),
+  ctx        INTEGER NOT NULL DEFAULT 4096 CHECK (ctx BETWEEN 1024 AND 32768),
+  added_at   TEXT NOT NULL,
+  removed_at TEXT
+) STRICT;
+CREATE UNIQUE INDEX ai_models_location ON ai_models(kind, location) WHERE removed_at IS NULL;
+
+-- One run = one model grading one exam version. 'grade' runs write AI points; 'compare' runs only
+-- record what another model would give, until the teacher adopts them.
+CREATE TABLE ai_runs (
+  id              TEXT PRIMARY KEY,
+  exam_version_id TEXT NOT NULL REFERENCES exam_versions(id),
+  model_id        TEXT NOT NULL REFERENCES ai_models(id),
+  model_name      TEXT NOT NULL,
+  model_sha256    TEXT,
+  prompt_version  TEXT NOT NULL,
+  purpose         TEXT NOT NULL CHECK (purpose IN ('grade', 'compare')),
+  state           TEXT NOT NULL DEFAULT 'running' CHECK (state IN ('running', 'paused', 'done', 'cancelled')),
+  adopted_at      TEXT,
+  created_at      TEXT NOT NULL,
+  finished_at     TEXT
+) STRICT;
+CREATE INDEX ai_runs_version ON ai_runs(exam_version_id, created_at);
+
+-- The Phase 1 placeholder table was never written to: replaced by per-run jobs that keep each result.
+DROP INDEX grading_jobs_state;
+DROP TABLE grading_jobs;
+CREATE TABLE grading_jobs (
+  id            TEXT PRIMARY KEY,
+  run_id        TEXT NOT NULL REFERENCES ai_runs(id) ON DELETE CASCADE,
+  answer_id     TEXT NOT NULL REFERENCES answers(id) ON DELETE CASCADE,
+  state         TEXT NOT NULL DEFAULT 'queued' CHECK (state IN ('queued', 'running', 'done', 'failed', 'cancelled')),
+  attempts      INTEGER NOT NULL DEFAULT 0,
+  points        REAL,
+  confidence    REAL,
+  review_reason TEXT CHECK (review_reason IS NULL OR review_reason IN ('unparseable', 'low_confidence', 'zero_on_answer')),
+  detail        TEXT CHECK (detail IS NULL OR json_valid(detail)),  -- criteria decisions + feedback
+  raw           TEXT,                                               -- the model's reply, verbatim
+  error         TEXT,
+  ms            INTEGER,
+  queued_at     TEXT NOT NULL,
+  started_at    TEXT,
+  finished_at   TEXT,
+  UNIQUE (run_id, answer_id)
+) STRICT;
+CREATE INDEX grading_jobs_queue ON grading_jobs(run_id, state);
+CREATE INDEX grading_jobs_answer ON grading_jobs(answer_id);
+
+-- The job whose result is in answers.ai_points (criteria, feedback, model shown to the teacher).
+ALTER TABLE answers ADD COLUMN ai_job_id TEXT REFERENCES grading_jobs(id) ON DELETE SET NULL;
+`,
+  },
 ];

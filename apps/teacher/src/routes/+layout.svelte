@@ -6,6 +6,7 @@
   import { onMount, type Snippet } from 'svelte';
   import Shell from '#lib/components/Shell.svelte';
   import { app } from '#lib/app-state.svelte.ts';
+  import { aiWorker } from '#lib/ai-worker.svelte.ts';
   import { prefs } from '#lib/prefs.svelte.ts';
 
   let { children }: { children: Snippet } = $props();
@@ -15,7 +16,9 @@
   });
 
   onMount(() => {
-    void app.start();
+    void app.start().then(() => {
+      if (app.phase === 'ready') void aiWorker.init();
+    });
   });
 </script>
 
