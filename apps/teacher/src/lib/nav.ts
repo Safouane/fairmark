@@ -26,7 +26,7 @@ export const NAV: NavItem[] = [
   { key: 'nav.results', href: '/results', icon: ChartColumn },
   { key: 'nav.students', href: '/students', icon: Users },
   { key: 'nav.support', href: '/support', icon: HandHelping },
-  { key: 'nav.dossier', href: '/dossier', icon: FolderLock, phase: 7 },
+  { key: 'nav.dossier', href: '/dossier', icon: FolderLock },
 ];
 
 export const SETTINGS_NAV: NavItem = { key: 'nav.settings', href: '/settings', icon: Settings };

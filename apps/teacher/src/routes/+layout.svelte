@@ -7,6 +7,7 @@
   import Shell from '#lib/components/Shell.svelte';
   import { app } from '#lib/app-state.svelte.ts';
   import { aiWorker } from '#lib/ai-worker.svelte.ts';
+  import { dailyCheckpoint } from '#lib/dossier/export.ts';
   import { prefs } from '#lib/prefs.svelte.ts';
 
   let { children }: { children: Snippet } = $props();
@@ -17,7 +18,12 @@
 
   onMount(() => {
     void app.start().then(() => {
-      if (app.phase === 'ready') void aiWorker.init();
+      if (app.phase !== 'ready') return;
+      void aiWorker.init();
+      // the signing key and today's signed checkpoint (never blocks the app)
+      void dailyCheckpoint(app.store!)
+        .then(() => app.changed())
+        .catch((err) => console.error('checkpoint', err));
     });
   });
 </script>

@@ -48,8 +48,10 @@ A manual journal decays within weeks, so the app does not ask teachers to keep a
 | `grade.overridden` | Teacher changes a score | answer id, old → new, **reason (required)** |
 | `intervention.created` / `.session` / `.follow_up_set` / `.closed` | Remediation workflow | students, objectives, source assessment, session notes, outcome with before → after mastery |
 | `correction` | Fixing an earlier entry | `corrects_seq`, explanation |
-| `checkpoint` | Daily, and at every dossier export | head hash, signature |
-| `dossier.exported` | Dossier generated | period, scope, manifest sha256 |
+| `key.created` | First run, or the database is used on a PC without the key | public key, fingerprint, previous fingerprint |
+| `checkpoint` | Daily (at app start, when the log grew), and at every dossier export | signed seq + head hash |
+| `anchor.recorded` | The teacher records a code seen outside the PC (inspection report, paper cahier, administration) | code, matched entry, kind, note |
+| `dossier.exported` | Dossier saved (appears in the next dossier) | period, classes, manifest sha256, head seq |
 
 ## Tamper-evident log
 
@@ -73,7 +75,8 @@ CREATE TRIGGER activity_log_no_delete BEFORE DELETE ON activity_log BEGIN SELECT
 - **Append-only.** Mistakes are fixed with `correction` events that reference the original, so history is never rewritten. Grade overrides require a reason.
 - **Signing:**
   - An Ed25519 key pair is generated on first run.
-  - The private key is stored in the Windows Credential Manager through the Tauri keyring.
+  - The private key is stored in Windows Credential Manager (target `Fairmark/teacher-signing-key`), never in the database.
+  - The public key is committed in the log by a `key.created` event. A database moved to a PC without the key gets a new key, logged the same way with the previous fingerprint.
   - The public key and its fingerprint are printed on every dossier.
   - `checkpoint` events sign the head hash.
 - **Clock sanity:** if `ts_utc` goes backwards while `mono_ms` advances, a `clock.anomaly` event is logged and shown in the dossier.
@@ -95,14 +98,14 @@ The documents state this honestly: the log is **tamper-evident once anchored**, 
 
 ```
 dossier_<teacher>_<subject>_<period>.zip
-├── dossier.pdf            human-readable report
+├── dossier.html           human-readable report (A4; Print → Save as PDF gives the PDF)
 ├── log.jsonl              every activity_log row in scope (+ chain from genesis or last anchor)
 ├── evidence/<sha256>.*    every referenced file
 ├── manifest.json          file list with sha256, scope, public key, head hash, signature
 └── verify.html            standalone offline verifier (no install)
 ```
 
-`dossier.pdf` sections:
+`dossier.html` sections (one self-contained page, no script; the app's Dossier screen opens the same page in a print preview, so "Save as PDF" produces the PDF):
 1. **Cover:** teacher, school, subject, classes, period, generation time, head-hash code + QR.
 2. **Summary KPIs:**
    - % of the progression covered vs planned, per class
@@ -135,7 +138,10 @@ A single self-contained file, built like the student runtime. The inspector open
 - every evidence file's hash matches its log entry
 - the manifest hashes match
 
-Any single changed byte turns the report red and names the failing entry.
+- the signing key of the manifest was committed in the log (`key.created`)
+- every daily checkpoint signature is valid for the entry it names
+
+Any single changed byte turns the report red and names the failing entry or file. The report is pseudonymized on request; `log.jsonl` is always the untouched chain (internal IDs, class names and answer-file names, but no student names in the planning, grading and support events), because any change would break verification.
 
 ## Workload budget
 

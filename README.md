@@ -18,9 +18,10 @@ Everything runs locally: no account, no cloud, no internet needed after installa
 | **AI grading** | A local model grades open answers criterion by criterion, with evidence and feedback. Doubtful grades go to a review list. The teacher can swap models at any time: a 1B model on a 4 GB laptop, 4B or larger on a stronger PC, or any model already in Ollama. A second model can be compared before its grades are adopted. Teacher adjustments always win. |
 | **Support** | Groups suggested from results ("6 students below 50 % on AN.2.2"), support sessions, follow-up assessment, before/after mastery. |
 | **Students** | Class rosters imported from Massar exports (Arabic headers supported). |
-| **Activity log** | Append-only, hash-chained, verifiable in one click; a daily checkpoint code can be copied into the paper cahier to anchor it. |
+| **Activity log** | Append-only, hash-chained, verifiable in one click. A signing key in Windows Credential Manager signs a checkpoint every day; codes written outside the PC (inspection report, paper cahier) are recorded as anchors. |
+| **Inspector Dossier** | One click exports a `.zip`: a printable report (coverage, cahier de textes, assessments, support groups, adjusted grades, AI grading, integrity page), the full signed log, students' answer files as evidence, and `verify.html`, which the inspector opens offline to get a green or red verdict. Students can be pseudonymized in the report. |
 
-Still to come (see the [roadmap](docs/07-roadmap.md)): the one-click **Inspector Dossier** (PDF + offline verifier, Phase 7) and the import of ExamForger v1 data plus the release installer (Phase 8).
+Still to come (see the [roadmap](docs/07-roadmap.md)): importing ExamForger v1 data and the release work (Phase 8).
 
 ## Installing on a teacher's PC
 
@@ -98,6 +99,7 @@ packages/ui            design tokens (light/dark, AA-checked), base styles, font
 apps/teacher           SvelteKit SPA + Tauri 2 shell (src-tauri: SQLite driver, files,
                        spreadsheets, llama-server sidecar)
 apps/student-runtime   the exam page students open: one self-contained HTML file
+apps/dossier-verifier  verify.html, shipped inside every dossier: offline green/red check
 tools/llm-eval         golden set and runner for comparing AI models
 tools/bench-v1         benchmark of ExamForger v1 (see the audit)
 docs/                  design documents (below)

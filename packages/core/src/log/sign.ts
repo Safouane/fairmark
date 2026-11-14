@@ -13,6 +13,9 @@ export function generateTeacherKey(): TeacherKeyPair {
   return { publicKeyHex: bytesToHex(publicKey), secretKeyHex: bytesToHex(secretKey) };
 }
 
+/** Public key of a secret key (both hex). */
+export const publicKeyOf = (secretKeyHex: string): string => bytesToHex(ed25519.getPublicKey(hexToBytes(secretKeyHex)));
+
 /** Human-comparable fingerprint printed on every dossier, e.g. "3F2A 91C0 7B44 E1D2". */
 export function keyFingerprint(publicKeyHex: string): string {
   const h = sha256Hex(hexToBytes(publicKeyHex)).slice(0, 16).toUpperCase();

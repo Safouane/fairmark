@@ -13,3 +13,4 @@ export * from './repos/submissions.ts';
 export * from './repos/ai.ts';
 export * from './repos/planning.ts';
 export * from './repos/support.ts';
+export * from './repos/dossier.ts';

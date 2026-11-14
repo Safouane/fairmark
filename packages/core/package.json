@@ -18,7 +18,8 @@
     "./runtime": "./src/runtime.ts",
     "./analytics": "./src/analytics/index.ts",
     "./ai": "./src/ai/index.ts",
-    "./planning": "./src/planning/index.ts"
+    "./planning": "./src/planning/index.ts",
+    "./dossier": "./src/dossier/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

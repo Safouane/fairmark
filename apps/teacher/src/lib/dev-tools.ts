@@ -9,9 +9,13 @@ import * as roster from '@fairmark/core/roster';
 import * as schema from '@fairmark/core/schema';
 import * as ai from '@fairmark/core/ai';
 import { aiWorker } from './ai-worker.svelte.ts';
+import * as coreDossier from '@fairmark/core/dossier';
+import { zipSync } from 'fflate';
+import { buildDossierZip, previewReport } from './dossier/export.ts';
+import verifierHtml from '@fairmark/dossier-verifier/dist/index.html?raw';
 import { buildExamFile } from './export/exam-file.ts';
 import { sampleWorkbook } from './platform/workbook.ts';
 
 export function install(store: db.Store): void {
-  (globalThis as Record<string, unknown>).__fairmarkDev = { store, db, exam, grading, roster, schema, ai, aiWorker, buildExamFile, sampleWorkbook };
+  (globalThis as Record<string, unknown>).__fairmarkDev = { store, db, exam, grading, roster, schema, ai, aiWorker, dossier: { ...coreDossier, buildDossierZip, previewReport, verifierHtml, zipSync }, buildExamFile, sampleWorkbook };
 }
