@@ -15,24 +15,26 @@ The goal is a calm, distraction-free tool a teacher can use at 7:55 am between c
 
 ## Tokens
 
-Semantic tokens only. Components never use raw hex values. The values below use the recommended brand (Chalkline palette, see `06-brand.md`).
+Semantic tokens only. Components never use raw hex values. The values below implement the chosen **Fairmark** brand (deep teal + amber, see `06-brand.md`). Contrast ratios are measured against `--surface` unless noted.
 
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| `--bg` | `#FBFAF6` | `#0F172A` | App background |
-| `--surface` | `#FFFFFF` | `#152036` | Cards, panels |
-| `--surface-raised` | `#FFFFFF` | `#1C2A44` | Popovers, menus |
-| `--border` | `#E4E2DA` | `#2A3A57` | Hairlines, inputs |
-| `--text` | `#14213D` | `#E8ECF4` | Body text |
-| `--text-muted` | `#5B6475` | `#9AA6BC` | Secondary text |
-| `--primary` | `#1E3A5F` | `#8FB3E3` | Primary actions, active nav |
-| `--primary-fg` | `#FFFFFF` | `#0F172A` | Text on primary |
-| `--accent` | `#F2C14E` | `#F2C14E` | Highlights, the "chalk line" underline, focus halo |
-| `--success` | `#1F7A4D` | `#5CC48E` | Delivered, passed, verified |
-| `--warning` | `#9A6200` | `#F0B54A` | Needs review, postponed |
-| `--danger` | `#B42318` | `#F28B82` | Failed verification, destructive |
-| `--info` | `#1D5FA8` | `#7DB3F0` | Neutral notices |
-| `--focus` | `#1E3A5F` + `--accent` halo | `#8FB3E3` + halo | Keyboard focus ring (2 px + 2 px offset) |
+| Token | Light | Dark | Contrast (L / D) | Use |
+|---|---|---|---|---|
+| `--bg` | `#F6F7F4` | `#0B1215` | — | App background |
+| `--surface` | `#FFFFFF` | `#121C20` | — | Cards, panels |
+| `--surface-raised` | `#FFFFFF` | `#18252A` | — | Popovers, menus |
+| `--border` | `#DDE3E0` | `#24343A` | — | Hairlines, inputs |
+| `--text` | `#10232A` | `#E6EEEE` | 16.2 / 14.7 | Body text |
+| `--text-muted` | `#56666B` | `#95A7AB` | 6.0 / 6.9 | Secondary text |
+| `--primary` | `#0F4C5C` | `#7CC4D4` | 9.5 / 8.8 | Primary actions, active nav |
+| `--primary-fg` | `#FFFFFF` | `#0B1215` | 9.5 / 9.6 (on primary) | Text on primary |
+| `--accent` | `#E09F3E` | `#E09F3E` | fill only on light (2.1) / 8.3 on dark bg | Highlights, active-nav marker, focus halo |
+| `--success` | `#1F7A4D` | `#5CC48E` | 5.3 / 8.0 | Delivered, passed, verified |
+| `--warning` | `#9A6200` | `#F0B54A` | 5.1 / 9.4 | Needs review, postponed |
+| `--danger` | `#B42318` | `#F28B82` | 6.6 / 7.3 | Failed verification, destructive |
+| `--info` | `#1D5FA8` | `#7DB3F0` | 6.5 / 7.9 | Neutral notices |
+| `--focus` | `#0F4C5C` + `--accent` halo | `#7CC4D4` + halo | — | Keyboard focus ring (2 px + 2 px offset) |
+
+Fonts: **Plus Jakarta Sans** (headings, 600–700), **Inter** (UI text), **IBM Plex Sans Arabic** (Arabic UI). All are bundled as woff2 subsets.
 
 The scales below are the defaults; brand alternatives swap only the colour tokens.
 

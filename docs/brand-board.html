@@ -1,22 +1,22 @@
-<title>Chalkline Brand Board</title>
+<title>Fairmark Brand Board</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Sans+Arabic:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Inter:wght@400;500;600&family=Libre+Caslon+Display&family=Lora:wght@600&family=Manrope:wght@700&family=Noto+Sans+Arabic:wght@400;600&family=Plus+Jakarta+Sans:wght@700&family=Sora:wght@600&family=Source+Serif+4:opsz,wght@8..60,600&family=Space+Grotesk:wght@600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Sans+Arabic:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Inter:wght@400;500;600&family=Libre+Caslon+Display&family=Lora:wght@600&family=Manrope:wght@700&family=Noto+Sans+Arabic:wght@400;600&family=Plus+Jakarta+Sans:wght@600;700&family=Sora:wght@600&family=Source+Serif+4:opsz,wght@8..60,600&family=Space+Grotesk:wght@600&display=swap">
 <style>
 /* Layout: a single reading column of stacked sections — verdict, name catalogue, type, tokens, then three working dashboard mock-ups. */
 :root{
-  --bg:#FBFAF6; --surface:#FFFFFF; --border:#E4E2DA; --text:#14213D; --muted:#5B6475;
-  --primary:#1E3A5F; --primary-fg:#FFFFFF; --chalk:#F2C14E;
+  --bg:#F6F7F4; --surface:#FFFFFF; --border:#DDE3E0; --text:#10232A; --muted:#56666B;
+  --primary:#0F4C5C; --primary-fg:#FFFFFF; --amber:#E09F3E;
   --ok:#1F7A4D; --warn:#9A6200; --bad:#B42318;
-  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --display:"Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
   --body:Inter, "Segoe UI", system-ui, sans-serif;
-  --arabic:"Noto Sans Arabic", "IBM Plex Sans Arabic", Tahoma, sans-serif;
+  --arabic:"IBM Plex Sans Arabic", "Noto Sans Arabic", Tahoma, sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0F172A; --surface:#152036; --border:#2A3A57; --text:#E8ECF4; --muted:#9AA6BC;
-  --primary:#8FB3E3; --primary-fg:#0F172A; --ok:#5CC48E; --warn:#F0B54A; --bad:#F28B82; color-scheme:dark}}
+  --bg:#0B1215; --surface:#121C20; --border:#24343A; --text:#E6EEEE; --muted:#95A7AB;
+  --primary:#7CC4D4; --primary-fg:#0B1215; --ok:#5CC48E; --warn:#F0B54A; --bad:#F28B82; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0F172A; --surface:#152036; --border:#2A3A57; --text:#E8ECF4; --muted:#9AA6BC;
-  --primary:#8FB3E3; --primary-fg:#0F172A; --ok:#5CC48E; --warn:#F0B54A; --bad:#F28B82; color-scheme:dark}
+  --bg:#0B1215; --surface:#121C20; --border:#24343A; --text:#E6EEEE; --muted:#95A7AB;
+  --primary:#7CC4D4; --primary-fg:#0B1215; --ok:#5CC48E; --warn:#F0B54A; --bad:#F28B82; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--text);font:400 15px/1.55 var(--body);
   padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:32px 64px}
@@ -29,7 +29,7 @@ p{margin:0;max-width:68ch}
 .muted{color:var(--muted)}
 .eyebrow{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
 section{display:flex;flex-direction:column;gap:20px}
-.chalk-u{background:linear-gradient(transparent 62%, color-mix(in srgb, var(--chalk) 70%, transparent) 62%, color-mix(in srgb, var(--chalk) 70%, transparent) 88%, transparent 88%)}
+.chalk-u{background:linear-gradient(transparent 62%, color-mix(in srgb, var(--amber) 70%, transparent) 62%, color-mix(in srgb, var(--amber) 70%, transparent) 88%, transparent 88%)}
 header{display:flex;flex-direction:column;gap:12px}
 
 /* hero lockup */
@@ -80,15 +80,15 @@ code{font:500 .82rem/1 ui-monospace,Consolas,monospace;white-space:nowrap}
 /* dashboard mock-ups: each frame carries its own fixed theme */
 .frame{overflow-x:auto;border-radius:12px;border:1px solid var(--border)}
 .ui{min-width:860px;display:grid;grid-template-columns:184px 1fr;background:var(--u-bg);color:var(--u-text);font:400 13px/1.45 var(--body)}
-.ui.l{--u-bg:#FBFAF6;--u-surface:#FFFFFF;--u-border:#E4E2DA;--u-text:#14213D;--u-muted:#5B6475;--u-primary:#1E3A5F;--u-pfg:#FFFFFF;--u-ok:#1F7A4D;--u-warn:#9A6200;--u-rail:#F3F1EA}
-.ui.d{--u-bg:#0F172A;--u-surface:#152036;--u-border:#2A3A57;--u-text:#E8ECF4;--u-muted:#9AA6BC;--u-primary:#8FB3E3;--u-pfg:#0F172A;--u-ok:#5CC48E;--u-warn:#F0B54A;--u-rail:#0B1222}
+.ui.l{--u-bg:#F6F7F4;--u-surface:#FFFFFF;--u-border:#DDE3E0;--u-text:#10232A;--u-muted:#56666B;--u-primary:#0F4C5C;--u-pfg:#FFFFFF;--u-ok:#1F7A4D;--u-warn:#9A6200;--u-rail:#EDF0EC}
+.ui.d{--u-bg:#0B1215;--u-surface:#121C20;--u-border:#24343A;--u-text:#E6EEEE;--u-muted:#95A7AB;--u-primary:#7CC4D4;--u-pfg:#0B1215;--u-ok:#5CC48E;--u-warn:#F0B54A;--u-rail:#081013}
 .ui[dir="rtl"]{font-family:var(--arabic);font-size:14px;line-height:1.7}
 .rail{background:var(--u-rail);border-inline-end:1px solid var(--u-border);padding:16px 10px;display:flex;flex-direction:column;gap:2px}
 .brand{display:flex;align-items:center;gap:8px;font:700 1rem/1 var(--display);padding:4px 8px 16px}
 .ui[dir="rtl"] .brand{font-family:var(--display)}
 .nav{padding:7px 10px;border-radius:6px;color:var(--u-muted)}
-.nav.on{background:var(--u-surface);color:var(--u-text);font-weight:600;box-shadow:inset 3px 0 0 #F2C14E}
-.ui[dir="rtl"] .nav.on{box-shadow:inset -3px 0 0 #F2C14E}
+.nav.on{background:var(--u-surface);color:var(--u-text);font-weight:600;box-shadow:inset 3px 0 0 #E09F3E}
+.ui[dir="rtl"] .nav.on{box-shadow:inset -3px 0 0 #E09F3E}
 .main{display:flex;flex-direction:column;min-width:0}
 .top{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--u-border)}
 .sel,.search{border:1px solid var(--u-border);border-radius:6px;padding:5px 10px;background:var(--u-surface)}
@@ -129,29 +129,29 @@ code{font:500 .82rem/1 ui-monospace,Consolas,monospace;white-space:nowrap}
 <div class="wrap">
   <header>
     <span class="eyebrow">ExamForger · next generation · brand &amp; UI board</span>
-    <h1>A straight line from <span class="chalk-u">lesson to proof</span>.</h1>
-    <p class="muted">Name options, palettes and type for the rebuilt offline assessment app, plus the design tokens and the Today dashboard in French, English and Arabic. The recommended direction, Chalkline, styles this page itself.</p>
+    <h1>Fair grades. <span class="chalk-u">Clear evidence.</span></h1>
+    <p class="muted">Name options, palettes and type for the rebuilt offline assessment app, plus the design tokens and the Today dashboard in French, English and Arabic. The chosen brand, Fairmark, styles this page itself.</p>
   </header>
 
   <section>
-    <span class="eyebrow">Recommendation</span>
+    <span class="eyebrow">Chosen brand</span>
     <div class="lockup">
       <div>
         <div class="mark">
-          <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="12" fill="#1E3A5F"/><path d="M10 38 L46 18" stroke="#F2C14E" stroke-width="4" stroke-linecap="round"/><circle cx="10" cy="38" r="4" fill="#FBFAF6"/><circle cx="46" cy="18" r="4" fill="#FBFAF6"/></svg>
-          <span class="wordmark">Chalkline</span>
+          <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="12" fill="#0F4C5C"/><path d="M14 29 L24 38 L42 17" fill="none" stroke="#E09F3E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 46 H44" stroke="#F6F7F4" stroke-width="3" stroke-linecap="round"/></svg>
+          <span class="wordmark">Fairmark</span>
         </div>
-        <p class="tag">A straight line from lesson to proof.</p>
+        <p class="tag">Fair grades. Clear evidence.</p>
         <div class="chips" id="heroChips"></div>
       </div>
       <div class="why">
-        <p>A chalk line is the tool a carpenter snaps to mark a true straight line. Chalk is also the classroom. The name promises honest, unbroken traceability from the syllabus to the inspector's dossier, in a teacher's voice rather than a compliance one.</p>
-        <p class="muted">Navy text on chalk-white reaches 11.0:1. Chalk yellow is kept for fills and underlines and never used for text on light backgrounds (1.6:1).</p>
+        <p>A fair mark is the promise to students; a clear record is the promise to inspectors. The name puts the product's two pillars, fair grading and accountable teaching, in one plain English word that French and Arabic speakers say easily.</p>
+        <p class="muted">Deep teal on mist reaches 8.8:1 and every text pair passes AA in both themes. Amber is kept for fills, markers and the focus halo, never for text on light backgrounds (2.1:1).</p>
       </div>
     </div>
     <div class="verdicts">
-      <div class="verdict"><span class="pill p-ok">Recommended</span><h3>Chalkline</h3><p class="muted">No product with this exact name found in education software. "Chalk" is a crowded prefix in edtech, so run a formal trademark search first.</p></div>
-      <div class="verdict"><span class="pill p-ok">Safe fallback</span><h3>Forgemark</h3><p class="muted">No software with this name found. Keeps ExamForger's recognition for current users.</p></div>
+      <div class="verdict"><span class="pill p-warn">Chosen · check needed</span><h3>Fairmark</h3><p class="muted">No product with this exact name in education software, but "Fair Marks", an iOS grading app for teachers, sounds almost the same. Clear it with a formal trademark search before release.</p></div>
+      <div class="verdict"><span class="pill p-ok">Fallback</span><h3>Forgemark</h3><p class="muted">No software with this name found. Keeps ExamForger's recognition for current users.</p></div>
       <div class="verdict"><span class="pill p-bad">Conflict</span><h3>Throughline</h3><p class="muted">An existing homeschool planner app with the same name covers lessons, grades and records. Dropped.</p></div>
     </div>
   </section>
@@ -167,7 +167,7 @@ code{font:500 .82rem/1 ui-monospace,Consolas,monospace;white-space:nowrap}
     <h2>Latin and Arabic pairings</h2>
     <div class="specs">
       <div class="spec">
-        <span class="eyebrow">Chalkline · Bricolage Grotesque + Inter + Noto Sans Arabic</span>
+        <span class="eyebrow">Fairmark · Plus Jakarta Sans + Inter + IBM Plex Sans Arabic</span>
         <div class="big" style="font-family:var(--display);font-weight:700">Séance 14 · Fonctions</div>
         <p>Inter carries the interface: tables of /20 marks, import reports and the review queue, with tabular numerals that line up: 12.50 · 08.75 · 17.00.</p>
         <div class="ar">الدرس ١٤: الدوال العددية — تمت التغطية بنسبة ٥٥٪ من المقرر</div>
@@ -202,7 +202,7 @@ code{font:500 .82rem/1 ui-monospace,Consolas,monospace;white-space:nowrap}
 </div>
 
 <script>
-const hero=[["Navy","#1E3A5F"],["Chalk","#F2C14E"],["Slate night","#0F172A"],["Chalk white","#FBFAF6"]];
+const hero=[["Deep teal","#0F4C5C"],["Amber","#E09F3E"],["Ink","#0B1215"],["Mist","#F6F7F4"]];
 document.getElementById("heroChips").innerHTML=hero.map(([n,h])=>`<span class="chip"><i style="background:${h}"></i>${n} <span class="muted">${h}</span></span>`).join("");
 
 const tones=[
@@ -211,11 +211,11 @@ const tones=[
   ["Classmark","Every class, on the record.",["#1F3A5F","#1A9E8F","#0F172A","#F7F8FA"],"'Source Serif 4',serif","Source Serif 4 + Source Sans 3 + Noto Naskh Arabic"],
   ["Verity","Truth in every grade.",["#3B0764","#A78BFA","#1E1B2E","#FAF9FE"],"'Libre Caslon Display',serif","Libre Caslon Display + IBM Plex Sans + IBM Plex Sans Arabic"]]],
  ["Warm & teacher-first",[
-  ["Chalkline","A straight line from lesson to proof.",["#1E3A5F","#F2C14E","#0F172A","#FBFAF6"],"'Bricolage Grotesque',sans-serif","Bricolage Grotesque + Inter + Noto Sans Arabic","rec"],
+  ["Chalkline","A straight line from lesson to proof.",["#1E3A5F","#F2C14E","#0F172A","#FBFAF6"],"'Bricolage Grotesque',sans-serif","Bricolage Grotesque + Inter + Noto Sans Arabic"],
   ["Margin","Where good teaching leaves notes.",["#C2410C","#E7D7C1","#292524","#FFFBF5"],"'Lora',serif","Lora + Nunito Sans + Noto Naskh Arabic"],
   ["Groundwork","Plan it. Teach it. Show it.",["#4D7C0F","#EAB308","#1C1917","#FAFAF5"],"'Fraunces',serif","Fraunces + Source Sans 3 + Cairo"]]],
  ["Fair & evidence-based",[
-  ["Fairmark","Fair grades. Clear evidence.",["#0F4C5C","#E09F3E","#0B1215","#F6F7F4"],"'Plus Jakarta Sans',sans-serif","Plus Jakarta Sans + Inter + IBM Plex Sans Arabic"],
+  ["Fairmark","Fair grades. Clear evidence.",["#0F4C5C","#E09F3E","#0B1215","#F6F7F4"],"'Plus Jakarta Sans',sans-serif","Plus Jakarta Sans + Inter + IBM Plex Sans Arabic","rec"],
   ["Plumbline","Grading that stays true.",["#334155","#14B8A6","#0F172A","#F8FAFC"],"'Archivo',sans-serif","Archivo + Archivo + Readex Pro"],
   ["Evidently","Teaching, evidently.",["#6D28D9","#34D399","#1E1B2E","#FAF9FE"],"'Space Grotesk',sans-serif","Space Grotesk + IBM Plex Sans + IBM Plex Sans Arabic"]]],
  ["Modern & minimal",[
@@ -225,17 +225,17 @@ const tones=[
  ["Craft & continuity",[
   ["Forgemark","Forged offline. Marked with proof.",["#1E293B","#EA580C","#020617","#F8FAFC"],"'IBM Plex Sans',sans-serif","IBM Plex Sans + IBM Plex Sans Arabic","fb"]]]
 ];
-const badge={rec:'<span class="pill p-ok">Recommended</span>',fb:'<span class="pill p-ok">Fallback</span>',bad:'<span class="pill p-bad">Name taken</span>'};
+const badge={rec:'<span class="pill p-ok">Chosen</span>',fb:'<span class="pill p-ok">Fallback</span>',bad:'<span class="pill p-bad">Name taken</span>'};
 document.getElementById("catalogue").innerHTML=tones.map(([t,list])=>`<div class="tone"><h3>${t}</h3><div class="cards">${list.map(([n,tl,pal,ff,fonts,st])=>`
  <article class="card"><div class="row"><span class="nm" style="font-family:${ff};font-weight:600">${n}</span>${st?badge[st]:""}</div>
  <span class="tl">${tl}</span>
  <div class="sw" title="primary / accent / dark / light">${pal.map(h=>`<i style="background:${h}"></i>`).join("")}</div>
  <span class="meta">${pal.join(" · ")}</span><span class="meta">${fonts}</span></article>`).join("")}</div></div>`).join("");
 
-const toks=[["--bg","#FBFAF6","#0F172A","—","App background"],["--surface","#FFFFFF","#152036","—","Cards, panels"],["--border","#E4E2DA","#2A3A57","—","Hairlines, inputs"],
- ["--text","#14213D","#E8ECF4","15.3 / 15.1","Body text"],["--text-muted","#5B6475","#9AA6BC","5.7 / 7.3","Secondary text"],["--primary","#1E3A5F","#8FB3E3","11.5 / 7.5","Primary actions"],
- ["--accent","#F2C14E","#F2C14E","fill only","Underlines, focus halo"],["--success","#1F7A4D","#5CC48E","5.3 / 7.5","Delivered, verified"],["--warning","#9A6200","#F0B54A","5.1 / 8.8","Needs review"],
- ["--danger","#B42318","#F28B82","6.6 / 6.8","Failed verification"],["--info","#1D5FA8","#7DB3F0","6.5 / 7.4","Notices"]];
+const toks=[["--bg","#F6F7F4","#0B1215","—","App background"],["--surface","#FFFFFF","#121C20","—","Cards, panels"],["--border","#DDE3E0","#24343A","—","Hairlines, inputs"],
+ ["--text","#10232A","#E6EEEE","16.2 / 14.7","Body text"],["--text-muted","#56666B","#95A7AB","6.0 / 6.9","Secondary text"],["--primary","#0F4C5C","#7CC4D4","9.5 / 8.8","Primary actions"],
+ ["--accent","#E09F3E","#E09F3E","fill only / 8.3","Markers, focus halo"],["--success","#1F7A4D","#5CC48E","5.3 / 8.0","Delivered, verified"],["--warning","#9A6200","#F0B54A","5.1 / 9.4","Needs review"],
+ ["--danger","#B42318","#F28B82","6.6 / 7.3","Failed verification"],["--info","#1D5FA8","#7DB3F0","6.5 / 7.9","Notices"]];
 document.getElementById("tokens").innerHTML=toks.map(([n,l,d,c,u])=>`<tr><td><code>${n}</code></td><td><span class="tk"><i style="background:${l}"></i><code>${l}</code></span></td><td><span class="tk"><i style="background:${d}"></i><code>${d}</code></span></td><td>${c}</td><td>${u}</td></tr>`).join("");
 
 const L={
@@ -265,7 +265,7 @@ const L={
   s6:"جاهزية الملف",miss:"3 حصص غير مسجلة هذا الأسبوع",cp:"رمز اليوم"}
 };
 function mock(k){const t=L[k];return `<div class="ui ${t.theme}" dir="${t.dir}" lang="${k}">
- <aside class="rail"><div class="brand"><svg width="20" height="20" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="12" fill="#1E3A5F"/><path d="M10 38 L46 18" stroke="#F2C14E" stroke-width="5" stroke-linecap="round"/></svg>Chalkline</div>
+ <aside class="rail"><div class="brand"><svg width="20" height="20" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="12" fill="#0F4C5C"/><path d="M14 29 L24 38 L42 17" fill="none" stroke="#E09F3E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>Fairmark</div>
  ${t.nav.map((n,i)=>`<div class="nav${i===0?" on":""}">${n}</div>`).join("")}</aside>
  <div class="main"><div class="top"><span class="sel">${t.cls}</span><span class="search">${t.search}</span><span class="queue">${t.queue}<span class="bar"><b style="width:35%"></b></span></span></div>
  <div class="content"><div class="hello"><h4>${t.hi}</h4><span style="color:var(--u-muted)">${t.sub}</span></div>

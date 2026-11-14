@@ -6,7 +6,7 @@ The **activity log exists from Phase 1**: every later feature emits events into 
 | Phase | Scope | Exit criteria | Size |
 |---|---|---|---|
 | **0. Stabilize v1** (optional, only if teachers use v1 during the rebuild) | The 8 hot-fixes listed at the end of `01-audit.md` | v1 tests pass; `tools/bench-v1` shows picker < 300 ms, list paginated, 500-file import OK, late submissions accepted, XSS escaped | ~1 week |
-| **1. Foundations + brand** | Name chosen and trademark-checked; pnpm monorepo; Tauri 2 shell; `packages/ui` tokens, both themes, RTL, fonts; `packages/core` zod schemas + **deterministic grading engine** (port the cases in v1 `tests/test_grading_pytest.py`, `test_integrity.py`); SQLite migrations, WAL, backups; **activity_log + hash chain + verify** | Vitest green; AA contrast test in CI; tampering a log row makes verification fail; app boots on a clean Windows VM | M–L |
+| **1. Foundations + brand** | Fairmark trademark-checked; app id, installer and data folder named `Fairmark`; pnpm monorepo; Tauri 2 shell; `packages/ui` tokens, both themes, RTL, fonts; `packages/core` zod schemas + **deterministic grading engine** (port the cases in v1 `tests/test_grading_pytest.py`, `test_integrity.py`); SQLite migrations, WAL, backups; **activity_log + hash chain + verify** | Vitest green; AA contrast test in CI; tampering a log row makes verification fail; app boots on a clean Windows VM | M–L |
 | **2. Authoring + curriculum** | Banks and questions CRUD; type-specific editors with structured blanks/pairs; math preview; image pipeline; FTS search; virtualized lists; curriculum tree; objective tagging; Massar roster import | With 5k seeded questions: list scroll and search < 50 ms; editor round-trips every type | L |
 | **3. Publish + student runtime** | `exam_versions` snapshots; single-file runtime (es2017), pre-rendered math; autosave keyed by version + student; Save to USB; IMMEDIATE/BLIND/HYBRID; shuffle; pair mode; print view | Runtime works offline in old Chromium and Firefox (ES2017 baseline); bundle < 1.5 MB without images; kill the browser mid-exam → resume works | L |
 | **4. Collection + results + analytics** | Folder/USB import with report; grading at import; results and /20 views; item analysis; mastery; overrides with required reasons; Excel and Massar export; PDF reports | 500 submissions import and grade in < 5 s; import report covers duplicate, corrupt and unknown-version cases | M–L |
@@ -30,6 +30,6 @@ After the release: P2 features from `04-features.md` in priority order, then the
 
 ## Immediate next steps
 
-1. Pick the name (recommended: **Chalkline**; fallback **Forgemark**) and run the formal trademark check.
+1. Name chosen: **Fairmark**. Run the formal trademark check (OMPIC, EUIPO, WIPO; classes 9/41/42), paying particular attention to the existing "Fair Marks" teacher grading app. **Forgemark** is the fallback.
 2. Decide whether Phase 0 is needed, i.e. whether teachers use v1 this school year.
 3. Start Phase 1: monorepo scaffold, tokens and themes, core schemas, grading engine with the ported v1 test cases, SQLite schema and the activity log.
