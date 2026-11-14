@@ -42,5 +42,4 @@ jobs:
         working-directory: .
       - run: pnpm --filter @fairmark/teacher build
         working-directory: .
-      # TODO: switch to `cargo test --locked` once Cargo.lock is committed (first local Rust build).
-      - run: cargo test
+      - run: cargo test --locked
