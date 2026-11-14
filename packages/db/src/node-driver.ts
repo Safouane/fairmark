@@ -1,4 +1,4 @@
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
 import { CONNECTION_PRAGMAS, type BatchResult, type Driver, type SqlValue, type Stmt } from './driver.ts';
 
 const bind = (params: SqlValue[] = []): SQLInputValue[] => params.map((p) => (typeof p === 'boolean' ? (p ? 1 : 0) : p));
@@ -12,9 +12,20 @@ export class NodeSqliteDriver implements Driver {
     for (const pragma of CONNECTION_PRAGMAS) this.db.exec(pragma);
   }
 
+  /** Statements are reused: large imports repeat the same few INSERTs thousands of times. */
+  private readonly cache = new Map<string, StatementSync>();
+  private prepared(sql: string): StatementSync {
+    let st = this.cache.get(sql);
+    if (!st) {
+      st = this.db.prepare(sql);
+      if (this.cache.size > 200) this.cache.clear();
+      this.cache.set(sql, st);
+    }
+    return st;
+  }
+
   async select<T>(sql: string, params?: SqlValue[]): Promise<T[]> {
-    return this.db
-      .prepare(sql)
+    return this.prepared(sql)
       .all(...bind(params))
       .map((row) => ({ ...row }) as T);
   }
@@ -27,7 +38,7 @@ export class NodeSqliteDriver implements Driver {
           this.db.exec(s.sql);
           return { changes: 0, lastInsertRowid: 0 };
         }
-        const r = this.db.prepare(s.sql).run(...bind(s.params));
+        const r = this.prepared(s.sql).run(...bind(s.params));
         return { changes: Number(r.changes), lastInsertRowid: Number(r.lastInsertRowid) };
       });
       this.db.exec('COMMIT');

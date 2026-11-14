@@ -15,7 +15,8 @@
     "./roster": "./src/roster.ts",
     "./media": "./src/media.ts",
     "./exam": "./src/exam/index.ts",
-    "./runtime": "./src/runtime.ts"
+    "./runtime": "./src/runtime.ts",
+    "./analytics": "./src/analytics/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

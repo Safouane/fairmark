@@ -9,3 +9,4 @@ export * from './repos/roster.ts';
 export * from './seed.ts';
 export * from './repos/media.ts';
 export * from './repos/exams.ts';
+export * from './repos/submissions.ts';

@@ -7,3 +7,4 @@ export * from './text.ts';
 export * from './roster.ts';
 export * from './media.ts';
 export * from './exam/index.ts';
+export * from './analytics/index.ts';

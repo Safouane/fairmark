@@ -88,7 +88,7 @@ fn from_sql(v: ValueRef<'_>) -> Value {
 }
 
 pub fn select(conn: &Connection, sql: &str, params: &[Value]) -> rusqlite::Result<Vec<Map<String, Value>>> {
-    let mut stmt = conn.prepare(sql)?;
+    let mut stmt = conn.prepare_cached(sql)?;
     let names: Vec<String> = stmt.column_names().iter().map(|s| s.to_string()).collect();
     let mut rows = stmt.query(params_from_iter(params.iter().map(to_sql)))?;
     let mut out = Vec::new();
@@ -112,7 +112,8 @@ pub fn batch(conn: &mut Connection, stmts: &[Stmt]) -> rusqlite::Result<Vec<Batc
                 results.push(BatchResult { changes: 0, last_insert_rowid: 0 });
             }
             Some(params) => {
-                let changes = tx.execute(&s.sql, params_from_iter(params.iter().map(to_sql)))?;
+                // cached: large imports repeat the same INSERT thousands of times
+                let changes = tx.prepare_cached(&s.sql)?.execute(params_from_iter(params.iter().map(to_sql)))?;
                 results.push(BatchResult { changes, last_insert_rowid: tx.last_insert_rowid() });
             }
         }
