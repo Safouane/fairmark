@@ -15,3 +15,26 @@ Planning repository for rebuilding ExamForger as an offline, local-first assessm
 | [07 · Roadmap](docs/07-roadmap.md) | Phases 0–8 with exit criteria and risks |
 
 `tools/bench-v1/bench_v1.py` reproduces the v1 measurements. Usage: `python bench_v1.py <path-to-v1-checkout>` in a venv with Django 6.0.1, openpyxl, pillow and requests. **It deletes and recreates `db.sqlite3` in that checkout.**
+
+## Development (Phase 1)
+
+```
+packages/core     grading engine, schemas, hash-chained activity log, i18n   (pure TS)
+packages/db       SQLite schema, migrations, transactional store             (tested on node:sqlite)
+packages/ui       Fairmark tokens (light/dark, AA-checked), base styles, fonts
+apps/teacher      SvelteKit 3 SPA + Tauri 2 shell (src-tauri: rusqlite driver, backups)
+```
+
+Requirements: Node 22.13+ (24 recommended), pnpm 12. The desktop shell also needs Rust (stable, MSVC toolchain) and WebView2.
+
+| Command | What it does |
+|---|---|
+| `pnpm install` | Install workspace dependencies |
+| `pnpm test` | All unit tests, including the WCAG contrast test for every token pair |
+| `pnpm typecheck` | Type-check every package and the Svelte app |
+| `pnpm dev` | Teacher UI in a browser (no database outside the desktop shell) |
+| `pnpm tauri dev` | Desktop app with the real SQLite database (needs Rust) |
+| `pnpm tauri build` | Windows installer (NSIS, per-user, offline WebView2 bootstrapper) |
+| `pnpm --filter @fairmark/ui gen` | Regenerate `tokens.css` after editing `tokens.ts` |
+
+Data lives in `%APPDATA%\app.fairmark.teacher\` (`fairmark.db`, `backups\`).

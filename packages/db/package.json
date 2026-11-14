@@ -1,0 +1,17 @@
+{
+  "name": "@fairmark/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SQLite schema, migrations and the transactional store (domain writes + activity log in one transaction).",
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/node-driver.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fairmark/core": "workspace:*"
+  }
+}

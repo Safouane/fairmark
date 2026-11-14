@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  web:
+    name: Tests, typecheck, build (TypeScript)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Includes the WCAG AA contrast test for every Fairmark token pair, in light and dark.
+      - run: pnpm test
+      - run: pnpm typecheck
+      - run: pnpm --filter @fairmark/teacher build
+
+  rust:
+    name: Rust shell (db commands)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: apps/teacher/src-tauri
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/teacher/src-tauri
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+      - run: pnpm --filter @fairmark/teacher build
+        working-directory: .
+      # TODO: switch to `cargo test --locked` once Cargo.lock is committed (first local Rust build).
+      - run: cargo test

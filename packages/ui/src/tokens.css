@@ -1,0 +1,85 @@
+/* Generated from src/tokens.ts by `pnpm --filter @fairmark/ui gen`. Do not edit by hand. */
+:root {
+  --bg: #F6F7F4;
+  --surface: #FFFFFF;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: #EDF0EC;
+  --border: #DDE3E0;
+  --border-strong: #7D8D91;
+  --text: #10232A;
+  --text-muted: #56666B;
+  --primary: #0F4C5C;
+  --primary-hover: #0B3B48;
+  --primary-fg: #FFFFFF;
+  --primary-soft: #E3EFF1;
+  --accent: #E09F3E;
+  --success: #1F7A4D;
+  --warning: #9A6200;
+  --danger: #B42318;
+  --info: #1D5FA8;
+  --font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter Variable", Inter, "Segoe UI", system-ui, sans-serif;
+  --font-arabic: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-full: 999px;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0B1215;
+    --surface: #121C20;
+    --surface-raised: #18252A;
+    --surface-sunken: #081013;
+    --border: #24343A;
+    --border-strong: #5F747A;
+    --text: #E6EEEE;
+    --text-muted: #95A7AB;
+    --primary: #7CC4D4;
+    --primary-hover: #9AD3DF;
+    --primary-fg: #0B1215;
+    --primary-soft: #16323A;
+    --accent: #E09F3E;
+    --success: #5CC48E;
+    --warning: #F0B54A;
+    --danger: #F28B82;
+    --info: #7DB3F0;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #0B1215;
+  --surface: #121C20;
+  --surface-raised: #18252A;
+  --surface-sunken: #081013;
+  --border: #24343A;
+  --border-strong: #5F747A;
+  --text: #E6EEEE;
+  --text-muted: #95A7AB;
+  --primary: #7CC4D4;
+  --primary-hover: #9AD3DF;
+  --primary-fg: #0B1215;
+  --primary-soft: #16323A;
+  --accent: #E09F3E;
+  --success: #5CC48E;
+  --warning: #F0B54A;
+  --danger: #F28B82;
+  --info: #7DB3F0;
+  color-scheme: dark;
+}
