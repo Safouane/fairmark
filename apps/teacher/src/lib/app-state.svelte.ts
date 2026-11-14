@@ -63,7 +63,10 @@ class AppState {
       this.#store = store;
       this.#resolveReady(store);
       // Dev-only handle for measuring queries from the browser console.
-      if (import.meta.env.DEV) (globalThis as { __fairmarkStore?: Store }).__fairmarkStore = store;
+      if (import.meta.env.DEV) {
+        (globalThis as { __fairmarkStore?: Store }).__fairmarkStore = store;
+        void import('./dev-tools.ts').then((m) => m.install(store));
+      }
       await this.refreshLog();
       this.phase = 'ready';
     } catch (err) {

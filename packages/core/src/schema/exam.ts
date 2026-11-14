@@ -26,8 +26,32 @@ export const SnapshotItem = z.object({
   modelAnswer: z.string().optional(),
   rubric: z.array(RubricCriterion).optional(),
   objectiveIds: z.array(Id).default([]),
+  /**
+   * MATCHING only: opaque token shown to students for each right-hand side, fixed at publish.
+   * Students answer `{ leftPairId: token }`, so the HTML never reveals which right side
+   * belongs to which left side.
+   */
+  matchTokens: z.record(Id, Id).optional(),
 });
 export type SnapshotItem = z.infer<typeof SnapshotItem>;
+
+export const ExamSettings = z.object({
+  shuffleItems: z.boolean().default(false),
+  shuffleOptions: z.boolean().default(true),
+  pairMode: z.boolean().default(false),
+  view: z.enum(['paged', 'scroll']).default('paged'),
+});
+export type ExamSettings = z.infer<typeof ExamSettings>;
+
+/** Editable exam configuration (stored on the draft, copied into each published snapshot). */
+export const ExamConfig = z.object({
+  mode: ExamMode.default('BLIND'),
+  durationMin: z.number().int().positive().max(600).default(55),
+  lang: Lang.default('fr'),
+  settings: ExamSettings.default({ shuffleItems: false, shuffleOptions: true, pairMode: false, view: 'paged' }),
+  ai: AiConfig.default({ reviewBelowConfidence: 0.6, allowPartial: true, fullCreditThreshold: 0.8, feedback: 'CONCISE' }),
+});
+export type ExamConfig = z.infer<typeof ExamConfig>;
 
 /** Immutable, published content of one exam version. Grading only ever reads this (audit D1, D2). */
 export const ExamSnapshot = z.object({
@@ -38,12 +62,7 @@ export const ExamSnapshot = z.object({
   lang: Lang,
   durationMin: z.number().int().positive().max(600),
   mode: ExamMode,
-  settings: z.object({
-    shuffleItems: z.boolean().default(false),
-    shuffleOptions: z.boolean().default(true),
-    pairMode: z.boolean().default(false),
-    view: z.enum(['paged', 'scroll']).default('paged'),
-  }),
+  settings: ExamSettings,
   ai: AiConfig,
   items: z.array(SnapshotItem).min(1),
 });

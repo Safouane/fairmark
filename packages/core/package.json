@@ -13,7 +13,9 @@
     "./ids": "./src/ids.ts",
     "./text": "./src/text.ts",
     "./roster": "./src/roster.ts",
-    "./media": "./src/media.ts"
+    "./media": "./src/media.ts",
+    "./exam": "./src/exam/index.ts",
+    "./runtime": "./src/runtime.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

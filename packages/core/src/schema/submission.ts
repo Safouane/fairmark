@@ -18,7 +18,8 @@ export const SubmissionEvent = z.object({
   kind: z.enum(['blur', 'focus', 'hidden', 'visible', 'resume', 'save']),
 });
 
-export const SUBMISSION_FORMAT = 'examforger.submission/1';
+import { SUBMISSION_FORMAT } from './formats.ts';
+export { SUBMISSION_FORMAT };
 
 /** The file a student saves at the end of an exam (see docs/02-architecture.md). */
 export const Submission = z.object({

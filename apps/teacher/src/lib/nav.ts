@@ -22,7 +22,7 @@ export const NAV: NavItem[] = [
   { key: 'nav.today', href: '/', icon: Sun },
   { key: 'nav.planner', href: '/planner', icon: CalendarRange },
   { key: 'nav.bank', href: '/bank', icon: Library },
-  { key: 'nav.exams', href: '/exams', icon: FileCheck, phase: 3 },
+  { key: 'nav.exams', href: '/exams', icon: FileCheck },
   { key: 'nav.results', href: '/results', icon: ChartColumn, phase: 4 },
   { key: 'nav.students', href: '/students', icon: Users },
   { key: 'nav.support', href: '/support', icon: HandHelping, phase: 6 },

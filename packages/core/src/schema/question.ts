@@ -15,9 +15,7 @@ export const QuestionType = z.enum([
 ]);
 export type QuestionType = z.infer<typeof QuestionType>;
 
-/** Types scored by the deterministic engine. The others go to AI or the teacher. */
-export const DETERMINISTIC_TYPES: readonly QuestionType[] = ['MCQ_SINGLE', 'MCQ_MULTI', 'TRUE_FALSE', 'MATCHING', 'BLANKS'];
-export const OPEN_TYPES: readonly QuestionType[] = ['SHORT_ANSWER', 'ESSAY', 'CODE'];
+export { DETERMINISTIC_TYPES, OPEN_TYPES } from './formats.ts';
 
 export const Difficulty = z.enum(['EASY', 'MEDIUM', 'HARD']);
 

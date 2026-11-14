@@ -1,6 +1,7 @@
 import type { ExamSnapshot, SnapshotItem } from '../schema/exam.ts';
-import { OPEN_TYPES } from '../schema/question.ts';
+import { OPEN_TYPES } from '../schema/formats.ts';
 import { normalizeAnswer } from './normalize.ts';
+import { untokenizeAnswers } from '../exam/tokens.ts';
 
 export type ItemStatus = 'graded' | 'unanswered' | 'needs_ai' | 'invalid';
 
@@ -103,7 +104,8 @@ export function gradeItem(item: SnapshotItem, response: unknown): ItemResult {
 
 /** Scores every item of a submission against its exam snapshot. */
 export function gradeSubmission(snapshot: ExamSnapshot, answers: Record<string, unknown>): SubmissionResult {
-  const items = snapshot.items.map((item) => gradeItem(item, answers[String(item.pos)]));
+  const plain = untokenizeAnswers(snapshot.items, answers);
+  const items = snapshot.items.map((item) => gradeItem(item, plain[String(item.pos)]));
   return {
     items,
     autoPoints: round2(items.reduce((s, r) => s + r.points, 0)),

@@ -23,6 +23,7 @@ packages/core     grading engine, schemas, hash-chained activity log, i18n   (pu
 packages/db       SQLite schema, migrations, transactional store             (tested on node:sqlite)
 packages/ui       Fairmark tokens (light/dark, AA-checked), base styles, fonts
 apps/teacher      SvelteKit 3 SPA + Tauri 2 shell (src-tauri: rusqlite driver, backups)
+apps/student-runtime  the exam page students open: one self-contained HTML file, ES2017, offline CSP
 ```
 
 Requirements: Node 22.13+ (24 recommended), pnpm 12. The desktop shell also needs Rust (stable, MSVC toolchain) and WebView2.

@@ -6,3 +6,4 @@ export * from './ids.ts';
 export * from './text.ts';
 export * from './roster.ts';
 export * from './media.ts';
+export * from './exam/index.ts';

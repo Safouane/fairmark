@@ -191,6 +191,27 @@ textarea {
   border: 1px dashed var(--danger);
 }
 
+/* Printing (paper exams): only the page content, on white. */
+@media print {
+  .no-print,
+  .rail,
+  .top,
+  .preview-banner,
+  .toasts {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  .shell {
+    display: block !important;
+  }
+  .content {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

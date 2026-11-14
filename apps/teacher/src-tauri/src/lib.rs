@@ -1,4 +1,5 @@
 mod db;
+mod files;
 mod workbook;
 
 use tauri::Manager;
@@ -14,7 +15,7 @@ pub fn run() {
             app.manage(db::Database::open(data_dir)?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![db::db_select, db::db_batch, db::db_backup, db::app_info, workbook::read_workbook])
+        .invoke_handler(tauri::generate_handler![db::db_select, db::db_batch, db::db_backup, db::app_info, workbook::read_workbook, files::write_text_file])
         .run(tauri::generate_context!())
         .expect("error while running Fairmark");
 }
