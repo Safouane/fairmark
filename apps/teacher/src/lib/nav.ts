@@ -20,11 +20,11 @@ export interface NavItem {
 
 export const NAV: NavItem[] = [
   { key: 'nav.today', href: '/', icon: Sun },
-  { key: 'nav.planner', href: '/planner', icon: CalendarRange, phase: 6 },
-  { key: 'nav.bank', href: '/bank', icon: Library, phase: 2 },
+  { key: 'nav.planner', href: '/planner', icon: CalendarRange },
+  { key: 'nav.bank', href: '/bank', icon: Library },
   { key: 'nav.exams', href: '/exams', icon: FileCheck, phase: 3 },
   { key: 'nav.results', href: '/results', icon: ChartColumn, phase: 4 },
-  { key: 'nav.students', href: '/students', icon: Users, phase: 2 },
+  { key: 'nav.students', href: '/students', icon: Users },
   { key: 'nav.support', href: '/support', icon: HandHelping, phase: 6 },
   { key: 'nav.dossier', href: '/dossier', icon: FolderLock, phase: 7 },
 ];

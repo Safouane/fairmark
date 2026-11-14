@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { newId } from './ids.ts';
 import { columnIndex, MASSAR_MAPPING, parseRoster, type Sheet } from './roster.ts';
-import { decodeEntities, htmlToText, snippet, toFtsQuery } from './text.ts';
+import { decodeEntities, htmlToInline, htmlToText, inlineToHtml, snippet, toFtsQuery } from './text.ts';
+
+describe('inline option text', () => {
+  it('converts $…$ to math markup and escapes everything else', () => {
+    const html = inlineToHtml('x = $\\frac{1}{2}$ <b> & co');
+    expect(html).toBe('x = <span data-type="inline-math" data-latex="\\frac{1}{2}"></span> &lt;b&gt; &amp; co');
+    expect(htmlToInline(html)).toBe('x = $\\frac{1}{2}$ <b> & co');
+    expect(inlineToHtml('Prix : 5$')).toBe('Prix : 5$');
+  });
+});
 
 describe('newId', () => {
   it('is 26 Crockford characters and sorts by creation time', () => {

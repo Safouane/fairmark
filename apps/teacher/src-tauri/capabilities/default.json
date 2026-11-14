@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Permissions for the main window. App commands (db_*, app_info) are registered in lib.rs.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "dialog:allow-open"]
 }

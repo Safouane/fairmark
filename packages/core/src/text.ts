@@ -66,3 +66,24 @@ export function toFtsQuery(input: string): string | null {
   if (words.length === 0) return null;
   return words.map((w) => `"${w.replace(/"/g, '""')}"*`).join(' ');
 }
+
+const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/**
+ * One-line fields (options, matching pairs) are edited as plain text where `$…$` marks a
+ * formula. Stored as safe HTML using the same math markup as the rich-text editor.
+ */
+export function inlineToHtml(text: string): string {
+  return text
+    .trim()
+    .split(/(\$[^$\n]+\$)/g)
+    .map((p) => (p.length > 2 && p.startsWith('$') && p.endsWith('$') ? `<span data-type="inline-math" data-latex="${escapeHtml(p.slice(1, -1).trim())}"></span>` : escapeHtml(p)))
+    .join('');
+}
+
+/** Inverse of `inlineToHtml`, for editing a stored option again. */
+export function htmlToInline(html: string): string {
+  return decodeEntities(
+    html.replace(/<span\b[^>]*\bdata-latex="([^"]*)"[^>]*>\s*<\/span>/gi, (_, latex: string) => `$${decodeEntities(latex)}$`).replace(/<[^>]+>/g, ''),
+  );
+}

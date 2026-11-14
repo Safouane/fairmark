@@ -1,35 +1,69 @@
 import { isTauri } from '@tauri-apps/api/core';
-import { localDate, migrate, Store, systemClock, type LogStatus } from '@fairmark/db';
+import { localDate, migrate, seedDemoBank, seedDemoCurriculum, Store, systemClock, type Driver, type LogStatus } from '@fairmark/db';
 import type { ChainVerdict } from '@fairmark/core/log';
 import { appInfo, backupDatabase, tauriDriver, type AppInfo } from './platform/tauri-driver.ts';
 
-type Phase = 'starting' | 'ready' | 'browser' | 'error';
+type Phase = 'starting' | 'ready' | 'unavailable' | 'error';
 
 /**
  * App lifecycle: open the database, back it up when needed, migrate, write the genesis event.
- * Outside the Tauri shell (plain `vite dev` in a browser) there is no database; the UI still
- * renders so layout work can happen without the desktop toolchain.
+ * - desktop: the Tauri shell, real SQLite file in %APPDATA%.
+ * - preview (`pnpm dev` in a browser): SQLite WASM in memory with demo data, so the whole UI can
+ *   be developed and tested without the desktop toolchain. Never part of production builds.
  */
 class AppState {
   phase = $state<Phase>('starting');
+  mode = $state<'desktop' | 'preview'>('desktop');
   error = $state<string | null>(null);
   info = $state<AppInfo | null>(null);
   log = $state<LogStatus | null>(null);
   verdict = $state<ChainVerdict | null>(null);
-  store: Store | null = null;
+  /** Bumped after every write so pages can re-query. */
+  revision = $state(0);
+  #store: Store | null = null;
+  #ready: Promise<Store>;
+  #resolveReady!: (s: Store) => void;
+
+  constructor() {
+    this.#ready = new Promise((r) => (this.#resolveReady = r));
+  }
+
+  /** Resolves once the database is open and migrated. */
+  get db(): Promise<Store> {
+    return this.#ready;
+  }
+
+  get store(): Store | null {
+    return this.#store;
+  }
 
   async start() {
-    if (!isTauri()) {
-      this.phase = 'browser';
-      return;
-    }
     try {
-      const store = new Store(tauriDriver);
-      this.info = await appInfo();
-      await migrate(tauriDriver, { backup: (label) => backupDatabase(label) });
-      await store.ensureInitialized({ app: 'fairmark', version: this.info.version });
-      await this.dailyBackup(store);
-      this.store = store;
+      let driver: Driver;
+      if (isTauri()) {
+        driver = tauriDriver;
+        this.info = await appInfo();
+        await migrate(driver, { backup: (label) => backupDatabase(label) });
+      } else if (import.meta.env.DEV) {
+        const { createBrowserDriver } = await import('./platform/browser-driver.ts');
+        driver = await createBrowserDriver();
+        this.mode = 'preview';
+        await migrate(driver);
+      } else {
+        this.phase = 'unavailable';
+        return;
+      }
+      const store = new Store(driver);
+      const fresh = await store.ensureInitialized({ app: 'fairmark', version: this.info?.version ?? 'dev', mode: this.mode });
+      if (this.mode === 'desktop') await this.dailyBackup(store);
+      else if (fresh) {
+        const objectives = await seedDemoCurriculum(store);
+        await seedDemoBank(store, 5000, 42, objectives);
+      }
+      this.#store = store;
+      this.#resolveReady(store);
+      // Dev-only handle for measuring queries from the browser console.
+      if (import.meta.env.DEV) (globalThis as { __fairmarkStore?: Store }).__fairmarkStore = store;
       await this.refreshLog();
       this.phase = 'ready';
     } catch (err) {
@@ -38,19 +72,26 @@ class AppState {
     }
   }
 
+  /** Call after any write: refreshes the log card and notifies listening pages. */
+  async changed() {
+    this.revision++;
+    this.verdict = null;
+    await this.refreshLog();
+  }
+
   async refreshLog() {
-    if (!this.store) return;
-    this.log = await this.store.status();
+    if (!this.#store) return;
+    this.log = await this.#store.status();
   }
 
   async verify() {
-    if (!this.store) return;
-    this.verdict = await this.store.verifyLog();
+    if (!this.#store) return;
+    this.verdict = await this.#store.verifyLog();
     await this.refreshLog();
   }
 
   async backupNow(): Promise<string | null> {
-    return this.store ? backupDatabase('manual') : null;
+    return this.mode === 'desktop' && this.#store ? backupDatabase('manual') : null;
   }
 
   /** One automatic backup per calendar day, at first launch of the day. */

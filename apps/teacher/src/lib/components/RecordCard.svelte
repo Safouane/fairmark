@@ -31,7 +31,7 @@
 </script>
 
 <Card title={t('record.title')} wide>
-  {#if app.phase === 'browser'}
+  {#if app.phase === 'unavailable'}
     <p class="muted">{t('record.desktopOnly')}</p>
   {:else if app.phase === 'error'}
     <p class="danger" role="alert">{app.error}</p>

@@ -32,7 +32,7 @@ Requirements: Node 22.13+ (24 recommended), pnpm 12. The desktop shell also need
 | `pnpm install` | Install workspace dependencies |
 | `pnpm test` | All unit tests, including the WCAG contrast test for every token pair |
 | `pnpm typecheck` | Type-check every package and the Svelte app |
-| `pnpm dev` | Teacher UI in a browser (no database outside the desktop shell) |
+| `pnpm dev` | Teacher UI in a browser, in preview mode: SQLite WASM in memory with 5,000 demo questions, a demo curriculum and a sample Massar import (data resets on reload; never in production builds) |
 | `pnpm tauri dev` | Desktop app with the real SQLite database (needs Rust) |
 | `pnpm tauri build` | Windows installer (NSIS, per-user, offline WebView2 bootstrapper) |
 | `pnpm --filter @fairmark/ui gen` | Regenerate `tokens.css` after editing `tokens.ts` |

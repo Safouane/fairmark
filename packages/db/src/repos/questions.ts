@@ -161,14 +161,14 @@ export async function saveQuestion(db: Store, input: SaveQuestionInput): Promise
   }
   const q = parsed.data;
   const stemText = htmlToText(q.stemHtml);
-  if (!stemText && !/<img\b/i.test(q.stemHtml)) throw new RepoError('invalid', 'stemHtml: The question text is empty');
+  if (!stemText && !/<img\b/i.test(q.stemHtml)) throw new RepoError('invalid', 'stemHtml: The question text is empty', 'editor.err.stem');
   const now = new Date().toISOString();
   const payload = canonicalize(q.payload);
   const rubric = q.rubric ? canonicalize(q.rubric) : null;
 
   return db.write(async (tx) => {
     const [bank] = await db.select<{ id: string }>('SELECT id FROM banks WHERE id = ? AND deleted_at IS NULL', [input.bankId]);
-    if (!bank) throw new RepoError('not_found', 'Bank not found');
+    if (!bank) throw new RepoError('not_found', 'Bank not found', 'err.notFound');
     const [existing] = await db.select<{ revision: number; bank_id: string }>('SELECT revision, bank_id FROM questions WHERE id = ? AND deleted_at IS NULL', [q.id]);
     const revision = existing ? Number(existing.revision) + 1 : 1;
 
@@ -207,7 +207,7 @@ export async function saveQuestion(db: Store, input: SaveQuestionInput): Promise
 export async function deleteQuestion(db: Store, id: string): Promise<void> {
   await db.write(async (tx) => {
     const [row] = await db.select<{ bank_id: string }>('SELECT bank_id FROM questions WHERE id = ? AND deleted_at IS NULL', [id]);
-    if (!row) throw new RepoError('not_found', 'Question not found');
+    if (!row) throw new RepoError('not_found', 'Question not found', 'err.notFound');
     tx.exec('UPDATE questions SET deleted_at = ? WHERE id = ?', [new Date().toISOString(), id]);
     tx.log({ kind: 'question.deleted', entity: `question:${id}`, payload: { bankId: row.bank_id }, evidence: [] });
   });
@@ -217,7 +217,7 @@ export async function deleteQuestion(db: Store, id: string): Promise<void> {
 export async function restoreQuestion(db: Store, id: string): Promise<void> {
   await db.write(async (tx) => {
     const [row] = await db.select<{ bank_id: string }>('SELECT bank_id FROM questions WHERE id = ? AND deleted_at IS NOT NULL', [id]);
-    if (!row) throw new RepoError('not_found', 'Nothing to restore');
+    if (!row) throw new RepoError('not_found', 'Nothing to restore', 'err.notFound');
     tx.exec('UPDATE questions SET deleted_at = NULL WHERE id = ?', [id]);
     tx.log({ kind: 'question.restored', entity: `question:${id}`, payload: { bankId: row.bank_id }, evidence: [] });
   });
@@ -225,7 +225,7 @@ export async function restoreQuestion(db: Store, id: string): Promise<void> {
 
 export async function duplicateQuestion(db: Store, id: string): Promise<string> {
   const source = await getQuestion(db, id);
-  if (!source) throw new RepoError('not_found', 'Question not found');
+  if (!source) throw new RepoError('not_found', 'Question not found', 'err.notFound');
   const { id: _old, ...rest } = source.question;
   const saved = await saveQuestion(db, { bankId: source.bankId, question: rest });
   return saved.id;

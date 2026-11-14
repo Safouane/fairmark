@@ -4,9 +4,27 @@
   import Search from '@lucide/svelte/icons/search';
   import { NAV, SETTINGS_NAV, type NavItem } from '#lib/nav.ts';
   import { t } from '#lib/prefs.svelte.ts';
+  import { goto } from '$app/navigation';
+  import { app } from '#lib/app-state.svelte.ts';
   import Logo from './Logo.svelte';
+  import Toasts from './Toasts.svelte';
 
   let { children }: { children: Snippet } = $props();
+
+  let searchBox = $state<HTMLInputElement | null>(null);
+
+  function onGlobalKey(e: KeyboardEvent) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      searchBox?.focus();
+    }
+  }
+
+  function searchBank(e: SubmitEvent) {
+    e.preventDefault();
+    const q = searchBox?.value.trim() ?? '';
+    goto(`/bank${q ? `?s=${encodeURIComponent(q)}` : ''}`);
+  }
 
   const isActive = (item: NavItem) => (item.href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(item.href));
 </script>
@@ -26,6 +44,8 @@
   {/if}
 {/snippet}
 
+<svelte:window onkeydown={onGlobalKey} />
+
 <div class="shell">
   <nav class="rail" aria-label="Fairmark">
     <a class="brand" href="/" aria-label="Fairmark">
@@ -44,19 +64,22 @@
 
   <div class="main">
     <header class="top">
-      <span class="class-switch" title={t('nav.soon', { phase: 2 })}>{t('top.class')} · {t('top.noClass')}</span>
-      <label class="search">
+      <span class="class-switch" title={t('nav.soon', { phase: 4 })}>{t('top.class')} · {t('top.noClass')}</span>
+      <form class="search" role="search" onsubmit={searchBank}>
         <Search size={16} aria-hidden="true" />
-        <span class="visually-hidden">{t('top.search')}</span>
-        <input type="search" placeholder={t('top.search')} disabled title={t('nav.soon', { phase: 2 })} />
+        <input bind:this={searchBox} type="search" placeholder={t('top.search')} aria-label={t('top.search')} />
         <kbd>Ctrl K</kbd>
-      </label>
+      </form>
     </header>
+    {#if app.mode === 'preview' && app.phase === 'ready'}
+      <p class="preview-banner" role="note">{t('preview.banner')}</p>
+    {/if}
     <main class="content">
       {@render children()}
     </main>
   </div>
 </div>
+<Toasts />
 
 <style>
   .shell {
@@ -179,6 +202,14 @@
     border: 1px solid var(--border);
     border-radius: 4px;
     padding: 3px 5px;
+  }
+  .preview-banner {
+    margin: 0;
+    padding: 6px var(--space-5);
+    font-size: var(--text-xs);
+    background: color-mix(in srgb, var(--accent) 22%, var(--bg));
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
   }
   .content {
     padding: var(--space-5);

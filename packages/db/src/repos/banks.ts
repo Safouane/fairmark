@@ -9,10 +9,15 @@ export interface Bank {
   createdAt: string;
 }
 
+/**
+ * Domain error with a stable code and, when the UI can explain it, an i18n key
+ * (`@fairmark/core/i18n` MessageKey). The English message is for logs and tests.
+ */
 export class RepoError extends Error {
   constructor(
     readonly code: 'not_found' | 'invalid' | 'in_use' | 'duplicate',
     message: string,
+    readonly key?: string,
   ) {
     super(message);
     this.name = 'RepoError';
@@ -30,8 +35,8 @@ export async function listBanks(db: Store): Promise<Bank[]> {
 
 const cleanName = (name: string) => {
   const n = name.replace(/\s+/g, ' ').trim();
-  if (!n) throw new RepoError('invalid', 'A bank needs a name');
-  if (n.length > 120) throw new RepoError('invalid', 'Bank names are limited to 120 characters');
+  if (!n) throw new RepoError('invalid', 'A bank needs a name', 'err.bankName');
+  if (n.length > 120) throw new RepoError('invalid', 'Bank names are limited to 120 characters', 'err.tooLong');
   return n;
 };
 
@@ -49,7 +54,7 @@ export async function renameBank(db: Store, id: string, name: string): Promise<v
   const clean = cleanName(name);
   await db.write(async (tx) => {
     const [row] = await db.select<{ name: string }>('SELECT name FROM banks WHERE id = ? AND deleted_at IS NULL', [id]);
-    if (!row) throw new RepoError('not_found', 'Bank not found');
+    if (!row) throw new RepoError('not_found', 'Bank not found', 'err.notFound');
     if (row.name === clean) return;
     tx.exec('UPDATE banks SET name = ? WHERE id = ?', [clean, id]);
     tx.log({ kind: 'bank.renamed', entity: `bank:${id}`, payload: { from: row.name, to: clean }, evidence: [] });
@@ -60,7 +65,7 @@ export async function renameBank(db: Store, id: string, name: string): Promise<v
 export async function deleteBank(db: Store, id: string): Promise<void> {
   await db.write(async (tx) => {
     const [row] = await db.select<{ name: string }>('SELECT name FROM banks WHERE id = ? AND deleted_at IS NULL', [id]);
-    if (!row) throw new RepoError('not_found', 'Bank not found');
+    if (!row) throw new RepoError('not_found', 'Bank not found', 'err.notFound');
     tx.exec('UPDATE banks SET deleted_at = ? WHERE id = ?', [new Date().toISOString(), id]);
     tx.log({ kind: 'bank.deleted', entity: `bank:${id}`, payload: { name: row.name }, evidence: [] });
   });
@@ -69,7 +74,7 @@ export async function deleteBank(db: Store, id: string): Promise<void> {
 export async function restoreBank(db: Store, id: string): Promise<void> {
   await db.write(async (tx) => {
     const [row] = await db.select<{ name: string }>('SELECT name FROM banks WHERE id = ? AND deleted_at IS NOT NULL', [id]);
-    if (!row) throw new RepoError('not_found', 'Nothing to restore');
+    if (!row) throw new RepoError('not_found', 'Nothing to restore', 'err.notFound');
     tx.exec('UPDATE banks SET deleted_at = NULL WHERE id = ?', [id]);
     tx.log({ kind: 'bank.restored', entity: `bank:${id}`, payload: { name: row.name }, evidence: [] });
   });

@@ -2,6 +2,7 @@
   import '@fairmark/ui/fonts.css';
   import '@fairmark/ui/tokens.css';
   import '@fairmark/ui/base.css';
+  import 'katex/dist/katex.min.css';
   import { onMount, type Snippet } from 'svelte';
   import Shell from '#lib/components/Shell.svelte';
   import { app } from '#lib/app-state.svelte.ts';

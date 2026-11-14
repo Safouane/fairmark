@@ -33,8 +33,51 @@ const STEMS_AR = [
   'حل المعادلة التالية في مجموعة الأعداد الحقيقية.',
 ];
 
+/** A small Moroccan-style maths curriculum (subject → units → lessons → objectives). Demo only. */
+export async function seedDemoCurriculum(db: Store): Promise<string[]> {
+  const tree: [string, [string, [string, string][]][]][] = [
+    [
+      'Analyse',
+      [
+        ['Généralités sur les fonctions', [['AN.1.1', 'Déterminer le domaine de définition'], ['AN.1.2', 'Étudier la parité d’une fonction']]],
+        ['Dérivation', [['AN.2.1', 'Calculer la dérivée d’une fonction usuelle'], ['AN.2.2', 'Étudier les variations à l’aide de la dérivée']]],
+        ['Limites', [['AN.3.1', 'Calculer une limite en un point'], ['AN.3.2', 'Lever une forme indéterminée']]],
+      ],
+    ],
+    [
+      'Algèbre',
+      [
+        ['Équations du second degré', [['AL.1.1', 'Résoudre une équation du second degré'], ['AL.1.2', 'Factoriser un trinôme']]],
+        ['Suites numériques', [['AL.2.1', 'Reconnaître une suite arithmétique'], ['AL.2.2', 'Calculer la somme de termes consécutifs']]],
+      ],
+    ],
+    ['Géométrie', [['Produit scalaire', [['GE.1.1', 'Calculer un produit scalaire'], ['GE.1.2', 'Démontrer une orthogonalité']]]]],
+  ];
+  const objectiveIds: string[] = [];
+  let t = Date.now() - 100_000;
+  await db.write((tx) => {
+    const subject = newId(t++);
+    tx.exec("INSERT INTO curriculum_nodes (id, parent_id, kind, code, title, position) VALUES (?, NULL, 'subject', NULL, 'Mathématiques — Tronc commun', 0)", [subject]);
+    tree.forEach(([unitTitle, lessons], ui) => {
+      const unit = newId(t++);
+      tx.exec("INSERT INTO curriculum_nodes (id, parent_id, kind, code, title, position) VALUES (?, ?, 'unit', NULL, ?, ?)", [unit, subject, unitTitle, ui]);
+      lessons.forEach(([lessonTitle, objectives], li) => {
+        const lesson = newId(t++);
+        tx.exec("INSERT INTO curriculum_nodes (id, parent_id, kind, code, title, position) VALUES (?, ?, 'lesson', NULL, ?, ?)", [lesson, unit, lessonTitle, li]);
+        objectives.forEach(([code, title], oi) => {
+          const id = newId(t++);
+          objectiveIds.push(id);
+          tx.exec("INSERT INTO curriculum_nodes (id, parent_id, kind, code, title, position) VALUES (?, ?, 'objective', ?, ?, ?)", [id, lesson, code, title, oi]);
+        });
+      });
+    });
+    tx.log({ kind: 'demo.seeded', entity: null, payload: { curriculumObjectives: objectiveIds.length }, evidence: [] });
+  });
+  return objectiveIds;
+}
+
 /** Inserts `count` realistic questions (all types, fr + ar, with math) across a few banks. Demo and performance tests only. */
-export async function seedDemoBank(db: Store, count: number, seed = 42): Promise<{ bankIds: string[] }> {
+export async function seedDemoBank(db: Store, count: number, seed = 42, objectiveIds: string[] = []): Promise<{ bankIds: string[] }> {
   const rnd = prng(seed);
   const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)]!;
   const now = Date.now();
@@ -74,6 +117,7 @@ export async function seedDemoBank(db: Store, count: number, seed = 42): Promise
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
         [q.id, pick(bankIds), q.payload.type, q.stemHtml, htmlToText(q.stemHtml), canonicalize(q.payload), q.points, q.difficulty, t, t],
       );
+      if (objectiveIds.length > 0 && rnd() < 0.6) tx.exec('INSERT INTO question_objectives (question_id, node_id) VALUES (?, ?)', [q.id, pick(objectiveIds)]);
     }
     tx.log({ kind: 'demo.seeded', entity: null, payload: { questions: count, banks: bankNames.length, seed }, evidence: [] });
   });
