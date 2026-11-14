@@ -16,6 +16,7 @@ Effort scale for one developer: **S** ≤ 1 week · **M** 1–3 weeks · **L** >
 | **Massar-compatible grade export** (and roster import kept) | Removes double data entry | Grades provably match the source | S | 4 |
 | **Inspector Dossier + offline verifier** | Inspection prep goes from days to one click | Tamper-evident, anchored record | M | 7 |
 | **Background AI grading with review queue** | No frozen app; review only the doubtful cases | Every AI score is explainable (criteria + evidence quote) | M | 5 |
+| **Swappable AI models** (light 1B for 4 GB laptops, standard 4B for stronger PCs, RAM check, measured agreement per model) | Works on the school's 4 GB laptops and makes use of better hardware when available | Each AI grade records which model produced it; re-grading with another model is compared, never overwritten | S | 5 |
 
 ## P2: high value, after the core is stable
 

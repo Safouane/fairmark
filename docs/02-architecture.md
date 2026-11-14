@@ -3,7 +3,7 @@
 ## Goals and constraints
 
 - **Fully offline, air-gapped.** No network at runtime, no CDN, no telemetry. Everything ships in the installer or comes from USB.
-- **Hardware:** modest teacher laptops (8 GB RAM, no GPU) and old classroom PCs (assume an ES2017-era Chromium/Firefox).
+- **Hardware:** teacher laptops from 4 GB RAM without a GPU (reference: Acer Extensa 215-51, i5-10210U, 4 GB, 1366 × 768, Windows 11) up to stronger PCs, plus old classroom PCs (assume an ES2017-era Chromium/Firefox). The AI model is swappable to match the machine (see "Model library and swapping").
 - **Scale:** about 5k questions, 500 students and dozens of exams per year per teacher. Every UI interaction should take under 50 ms.
 - **Languages:** French, Arabic (RTL) and English.
 - **Developer:** a single maintainer with Python experience, so the native/systems layer must stay small.
@@ -168,8 +168,35 @@ answers(needs_ai) ─► grading_jobs(queued) ─► worker (1 at a time, CPU-bo
   - a non-empty answer that scored 0
   - optional self-consistency: a second sample disagrees by more than 25 %
 - **Model choice:** `tools/llm-eval` runs candidate prompts and models over a golden set of teacher-graded answers (fr/ar/en) and reports MAE, quadratic-weighted kappa and latency.
-  - The default is the best model at **3–4B parameters in Q4 GGUF** (about 2–2.5 GB RAM).
+  - The recommended default stays the best model at **3–4B parameters in Q4 GGUF** (about 2–2.5 GB RAM).
   - Models are installed from USB in Settings.
+
+### Model library and swapping
+
+Teacher PCs range from the 4 GB reference laptop (Acer Extensa 215-51: i5-10210U, 4 GB RAM, about 0.85 GB free in use) to stronger machines that run a 4B model comfortably. The model is therefore a teacher setting, not a fixed choice.
+
+- **Library:** Settings lists every installed model.
+  - Local GGUF files imported from USB into `%APPDATA%\…\models\`, each identified by name, size and file sha256.
+  - Models already available in Ollama, read from its local model list, when Ollama is installed.
+- **Tiers** shown next to each model, from its file size:
+
+  | Tier | Typical size | Fits |
+  |---|---|---|
+  | Light | 1–1.5B, Q4 (≈ 0.8–1.2 GB) | 4 GB laptops |
+  | Standard (recommended) | 3–4B, Q4 (≈ 2–2.5 GB) | 8 GB and more |
+  | Large (optional) | 7–8B, Q4 (≈ 4.5–5 GB) | 16 GB and more |
+
+- **Memory check before loading:** the app reads total and free RAM and estimates the model's need (file size + context buffer). It then says one of:
+  - "fits", or
+  - "tight: close other apps", or
+  - "will not fit: try a lighter model".
+
+  The teacher can still try. If loading fails or memory runs out, the run stops cleanly: queued jobs stay queued, and the app suggests the next lighter model.
+- **Swapping:** choosing another model unloads the current one and restarts the sidecar with the new file, with no app restart. One model is active for the whole app; an exam can override it, for example a stronger model for essays.
+- **Traceability:** every AI grade stores the model name, the model file's sha256 and the prompt version.
+  - The review screen and the inspector dossier show which model graded what.
+  - Re-grading selected answers, or a whole exam, with another model creates new grading jobs. It never silently overwrites: the teacher compares and keeps one, and teacher overrides always win.
+- **Comparison:** `tools/llm-eval` results are stored per model, so Settings can show each installed model's measured agreement with teachers and its speed on this PC. The teacher picks on evidence, not on parameter count.
 
 ## Packaging and data
 
