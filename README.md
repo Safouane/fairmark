@@ -1,46 +1,120 @@
-# Fairmark: the next generation of ExamForger
+# Fairmark
 
 *Fair grades. Clear evidence.*
 
-Planning repository for rebuilding ExamForger as an offline, local-first assessment and teaching-evidence app for air-gapped schools.
+Fairmark is an offline teaching and assessment app for schools without reliable internet. It is the rebuild of ExamForger. The teacher plans the year, builds exams from a question bank and hands them out as a single HTML file (USB stick or LocalSend). Students' answer files come back, closed questions are graded at once and open answers by a small AI model on the teacher's own PC. The cahier de textes, syllabus coverage, support groups and every grade change are recorded in a tamper-evident activity log, ready for an inspector.
 
-| Doc | Contents |
+Everything runs locally: no account, no cloud, no internet needed after installation. The interface is in French, Arabic (right to left) and English.
+
+## What works today
+
+| Area | What the teacher can do |
 |---|---|
-| [01 · Audit](docs/01-audit.md) | v1 findings with file:line references and measured performance at 5k questions / 500 students |
-| [02 · Architecture](docs/02-architecture.md) | Tauri 2 + TypeScript + SQLite, data model, package/submission formats, LLM grading pipeline |
-| [03 · Traceability](docs/03-traceability.md) | Automatic activity log, hash chain, anchors, one-click Inspector Dossier, offline verifier |
-| [04 · Features](docs/04-features.md) | Prioritized feature list (P1–P3) |
-| [05 · Design system](docs/05-design-system.md) | Tokens (light/dark, AA-checked), RTL, shell, Today dashboard, interaction rules |
-| [06 · Brand](docs/06-brand.md) | Fairmark decision, the 13 name options by tone, palettes, fonts and screening |
-| [07 · Roadmap](docs/07-roadmap.md) | Phases 0–8 with exit criteria and risks |
+| **Today** | See today's sessions and log each one in one click, with the lesson suggested from the progression. See sessions still to fill in, coverage per class, grading still waiting, and suggested support groups. |
+| **Planner** | Weekly timetable and school calendar (holidays), annual progression per class (auto-spread, copy from another class, Excel import), cahier de textes week by week, curriculum tree (subject → unit → lesson → objective). |
+| **Question bank** | 5,000+ questions stay fast: search, filters, rich editor with math (KaTeX), images, fill-in-the-blanks, objectives. |
+| **Exams** | Build an exam, publish an immutable version, export one self-contained `exam.html` per class (works offline in old browsers, ES2017), print a paper version. |
+| **Results** | Import answer files from a folder or USB stick, or let Fairmark watch LocalSend's download folder. Tampered, duplicate or unknown files are reported, never imported. Item analysis, objective mastery, grade adjustments with a required reason, Excel and Massar exports. |
+| **AI grading** | A local model grades open answers criterion by criterion, with evidence and feedback. Doubtful grades go to a review list. The teacher can swap models at any time: a 1B model on a 4 GB laptop, 4B or larger on a stronger PC, or any model already in Ollama. A second model can be compared before its grades are adopted. Teacher adjustments always win. |
+| **Support** | Groups suggested from results ("6 students below 50 % on AN.2.2"), support sessions, follow-up assessment, before/after mastery. |
+| **Students** | Class rosters imported from Massar exports (Arabic headers supported). |
+| **Activity log** | Append-only, hash-chained, verifiable in one click; a daily checkpoint code can be copied into the paper cahier to anchor it. |
 
-`tools/bench-v1/bench_v1.py` reproduces the v1 measurements. Usage: `python bench_v1.py <path-to-v1-checkout>` in a venv with Django 6.0.1, openpyxl, pillow and requests. **It deletes and recreates `db.sqlite3` in that checkout.**
+Still to come (see the [roadmap](docs/07-roadmap.md)): the one-click **Inspector Dossier** (PDF + offline verifier, Phase 7) and the import of ExamForger v1 data plus the release installer (Phase 8).
+
+## Installing on a teacher's PC
+
+Fairmark is a Windows desktop app distributed as an **installer** (`Fairmark_<version>_x64-setup.exe`, NSIS):
+
+- per-user install: **no administrator rights** needed;
+- works offline: the WebView2 runtime installer is embedded for PCs that don't have it;
+- data is stored in `%APPDATA%\app.fairmark.teacher\` (database, daily backups, AI models), so reinstalling or updating keeps it.
+
+To move Fairmark to another PC, copy the installer, run it, then copy the `%APPDATA%\app.fairmark.teacher\` folder from the old PC if you want to keep your data.
+
+The installer is not code-signed yet, so Windows SmartScreen may warn the first time: choose *More info → Run anyway*.
+
+### AI model (optional)
+
+Models are not bundled. In **Settings → AI grading**, add a `.gguf` file (for example from a USB stick) or pick a model already installed in Ollama. The app shows whether each model fits the PC's memory. Suggested starting points: a 1–2B instruct model (Q4_K_M) for 4 GB laptops, a 3–4B model for 8 GB and more.
+
+## Trying it on your own PC
+
+**1. Browser preview (fastest, no Rust needed)**
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Open http://localhost:5173. The preview runs SQLite in memory with demo data (5,000 questions, a curriculum, a class with a timetable and a term of lessons). Data resets on every reload.
+
+**2. Desktop app in development mode**
+
+```bash
+node tools/fetch-llama.mjs
+pnpm tauri dev
+```
+
+This opens the real desktop window with the real database in `%APPDATA%\app.fairmark.teacher\`.
+
+**3. Build the installer**
+
+```bash
+node tools/fetch-llama.mjs
+pnpm tauri build
+```
+
+The installer is written to `apps/teacher/src-tauri/target/release/bundle/nsis/`. Run it like any setup program.
+
+### Requirements for building
+
+- Node 22.13+ (24 recommended) and pnpm 12 (`corepack enable`)
+- Rust stable with the MSVC toolchain, plus the Windows SDK (Visual Studio Build Tools)
+- WebView2 (already on Windows 10/11)
 
 ## Development
 
-```
-packages/core     grading engine, schemas, hash-chained activity log, i18n   (pure TS)
-packages/db       SQLite schema, migrations, transactional store             (tested on node:sqlite)
-packages/ui       Fairmark tokens (light/dark, AA-checked), base styles, fonts
-apps/teacher      SvelteKit 3 SPA + Tauri 2 shell (src-tauri: rusqlite driver, backups)
-apps/student-runtime  the exam page students open: one self-contained HTML file, ES2017, offline CSP
-tools/llm-eval    golden set + runner: how closely a local model grades like the teacher
-```
-
-Requirements: Node 22.13+ (24 recommended), pnpm 12. The desktop shell also needs Rust (stable, MSVC toolchain) and WebView2.
-
 | Command | What it does |
 |---|---|
-| `pnpm install` | Install workspace dependencies |
-| `pnpm test` | All unit tests, including the WCAG contrast test for every token pair |
+| `pnpm test` | All unit tests (grading, log, planning, database, AI scoring, contrast checks) |
 | `pnpm typecheck` | Type-check every package and the Svelte app |
-| `pnpm dev` | Teacher UI in a browser, in preview mode: SQLite WASM in memory with 5,000 demo questions, a demo curriculum and a sample Massar import (data resets on reload; never in production builds) |
-| `pnpm tauri dev` | Desktop app with the real SQLite database (needs Rust) |
-| `pnpm tauri build` | Windows installer (NSIS, per-user, offline WebView2 bootstrapper) |
+| `pnpm dev` | Browser preview with demo data (see above) |
+| `pnpm tauri dev` / `pnpm tauri build` | Desktop app / Windows installer |
+| `node tools/fetch-llama.mjs` | Fetch the pinned, checksum-verified llama.cpp runtime into `apps/teacher/src-tauri/resources/llama` (not stored in git) |
+| `node --experimental-strip-types tools/llm-eval/run.mts --url http://127.0.0.1:8080 --label <name>` | Measure how closely a model grades like the teacher on the golden set |
 | `pnpm --filter @fairmark/ui gen` | Regenerate `tokens.css` after editing `tokens.ts` |
-| `node tools/fetch-llama.mjs` | Fetch the pinned llama.cpp runtime (checksum-verified) into `apps/teacher/src-tauri/resources/llama`; needed before `pnpm tauri build` |
-| `node --experimental-strip-types tools/llm-eval/run.mts --url http://127.0.0.1:8080 --label <name>` | Grade the golden set with a running llama-server (or `--kind ollama --model <tag>`) and write an agreement report |
+| `cd apps/teacher/src-tauri && cargo test` | Rust tests (database driver, spreadsheets, files, AI runtime) |
 
-Data lives in `%APPDATA%\app.fairmark.teacher\` (`fairmark.db`, `backups\`, `models\`).
+AI grading in the browser preview: start a `llama-server` yourself and put `VITE_LLAMA_URL=http://127.0.0.1:8080` in `apps/teacher/.env.development.local`.
 
-AI grading in the browser preview: start a `llama-server` by hand and put `VITE_LLAMA_URL=http://127.0.0.1:8080` in `apps/teacher/.env.development.local`.
+### Layout
+
+```
+packages/core          pure TypeScript: schemas, grading engine, AI prompts and scoring,
+                       hash-chained log, planning and coverage, analytics, i18n (fr/ar/en)
+packages/db            SQLite schema, migrations, repositories (tested on node:sqlite)
+packages/ui            design tokens (light/dark, AA-checked), base styles, fonts
+apps/teacher           SvelteKit SPA + Tauri 2 shell (src-tauri: SQLite driver, files,
+                       spreadsheets, llama-server sidecar)
+apps/student-runtime   the exam page students open: one self-contained HTML file
+tools/llm-eval         golden set and runner for comparing AI models
+tools/bench-v1         benchmark of ExamForger v1 (see the audit)
+docs/                  design documents (below)
+```
+
+## Documentation
+
+| Doc | Contents |
+|---|---|
+| [01 · Audit](docs/01-audit.md) | ExamForger v1 findings and measured performance at 5k questions / 500 students |
+| [02 · Architecture](docs/02-architecture.md) | Stack, data model, file formats, AI grading pipeline and model library |
+| [03 · Traceability](docs/03-traceability.md) | Activity log, hash chain, anchors, Inspector Dossier, event catalogue |
+| [04 · Features](docs/04-features.md) | Prioritized feature list |
+| [05 · Design system](docs/05-design-system.md) | Tokens, RTL, shell, interaction rules |
+| [06 · Brand](docs/06-brand.md) | Name, palette, typography |
+| [07 · Roadmap](docs/07-roadmap.md) | Phases 0–8 with exit criteria |
+
+## License
+
+Declared as GPL-3.0-only in the package metadata (`apps/teacher/src-tauri/Cargo.toml`). A `LICENSE` file still needs to be added before any public release.
