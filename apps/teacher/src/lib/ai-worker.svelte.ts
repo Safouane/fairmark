@@ -1,6 +1,6 @@
-import { buildGradingRequest, chatRequest, replyText, scoreReply, threadsFor, type AiGrade } from '@fairmark/core/ai';
+import { buildGradingRequest, chatRequest, PROMPT_VERSION, replyText, runQualityCheck, scoreReply, threadsFor, type AiGrade, type QualityResult } from '@fairmark/core/ai';
 import type { SnapshotItem } from '@fairmark/core/schema';
-import { activeRuns, claimJob, completeJob, failJob, nextRunId, recoverJobs, runContext, setRunState, type AiModel, type RunProgress, type Store } from '@fairmark/db';
+import { activeRuns, claimJob, completeJob, failJob, nextRunId, recoverJobs, runContext, setModelQuality, setRunState, type AiModel, type RunProgress, type Store } from '@fairmark/db';
 import { app } from './app-state.svelte.ts';
 import { http, OLLAMA_URL, serverStatus, startServer, stopServer, systemInfo } from './platform/llm.ts';
 
@@ -134,6 +134,22 @@ class AiWorker {
     if (res.status !== 200) throw new AiError('ai.err.runtime', `HTTP ${res.status}: ${res.body.slice(0, 200)}`);
     const { text } = replyText(model.kind, JSON.parse(res.body));
     return { grade: scoreReply(text, item, req.criteria, ai), raw: text, ms };
+  }
+
+  /**
+   * Quality check: grades the reference answers with this model on this PC (about 8 × the time
+   * of one answer), stores and logs the result. Not while a grading run is in progress.
+   */
+  async checkQuality(model: AiModel, onProgress?: (done: number, total: number) => void): Promise<QualityResult> {
+    const base = await this.ensureRuntime(model);
+    const ai = { allowPartial: true, fullCreditThreshold: 0.8, reviewBelowConfidence: 0.6, feedback: 'CONCISE' as const };
+    try {
+      const result = await runQualityCheck((c) => this.gradeOne(base, model, c.item, c.answer, c.lang, ai), PROMPT_VERSION, onProgress);
+      await setModelQuality(await app.db, model.id, result);
+      return result;
+    } finally {
+      void this.kick(); // schedules the idle unload
+    }
   }
 
   /** Loads the model if needed and returns the runtime's base URL. */

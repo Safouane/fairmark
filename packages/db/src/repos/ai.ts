@@ -1,4 +1,4 @@
-import { agreement, PROMPT_VERSION, tierFor, type AiGrade, type Agreement, type ModelKind, type ModelTier } from '@fairmark/core/ai';
+import { agreement, PROMPT_VERSION, tierFor, type AiGrade, type Agreement, type ModelKind, type ModelTier, type QualityResult } from '@fairmark/core/ai';
 import { newId } from '@fairmark/core/ids';
 import type { ExamSnapshot } from '@fairmark/core/schema';
 import type { Store } from '../store.ts';
@@ -609,4 +609,33 @@ export async function gradingOverview(db: Store): Promise<GradingOverview[]> {
       WHERE a.status IN ('needs_ai', 'needs_review') GROUP BY e.id ORDER BY MAX(s.received_at) DESC`,
   );
   return rows.map((r) => ({ examId: r.exam_id, title: r.title, needsAi: Number(r.needs_ai), needsReview: Number(r.needs_review) }));
+}
+
+// ── Quality check per model ────────────────────────────────────────────────────────────────
+
+const qualityKey = (modelId: string) => `ai_quality:${modelId}`;
+
+/** Stores the latest quality check of a model on this PC (shown in Settings and before grading). */
+export async function setModelQuality(db: Store, modelId: string, result: QualityResult): Promise<void> {
+  const m = await getModel(db, modelId);
+  if (!m) throw new RepoError('not_found', 'Model not found', 'err.notFound');
+  await db.write((tx) => {
+    tx.exec('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [qualityKey(modelId), JSON.stringify(result)]);
+    tx.log({ kind: 'ai.model_checked', entity: `ai_model:${modelId}`, payload: { model: m.name, verdict: result.verdict, qwk: result.qwk, mae: result.mae, avgS: result.avgS, n: result.n, promptVersion: result.promptVersion }, evidence: m.sha256 ? [m.sha256] : [] });
+  });
+}
+
+/** Latest quality check per model id (only checks made with the current prompt version count). */
+export async function modelQualities(db: Store): Promise<Record<string, QualityResult>> {
+  const rows = await db.select<{ key: string; value: string }>("SELECT key, value FROM meta WHERE key LIKE 'ai_quality:%'");
+  const out: Record<string, QualityResult> = {};
+  for (const r of rows) {
+    try {
+      const q = JSON.parse(r.value) as QualityResult;
+      if (q.promptVersion === PROMPT_VERSION) out[r.key.slice('ai_quality:'.length)] = q;
+    } catch {
+      /* ignore a damaged entry */
+    }
+  }
+  return out;
 }

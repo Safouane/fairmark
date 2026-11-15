@@ -1,6 +1,6 @@
 {
   "name": "@fairmark/teacher",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "private": true,
   "type": "module",
   "description": "Fairmark teacher desktop app: SvelteKit SPA inside a Tauri 2 shell.",

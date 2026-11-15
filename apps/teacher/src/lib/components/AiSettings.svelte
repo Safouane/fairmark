@@ -1,7 +1,7 @@
 <script lang="ts">
   import { GB, memoryFit, SUGGESTED_MODELS, type Fit, type ModelTier } from '@fairmark/core/ai';
-  import type { SnapshotItem } from '@fairmark/core/schema';
-  import { addModel, getActiveModelId, listModels, modelAgreement, removeModel, setActiveModel, type AiModel, type ModelAgreement } from '@fairmark/db';
+  import { addModel, getActiveModelId, listModels, modelAgreement, modelQualities, removeModel, setActiveModel, type AiModel, type ModelAgreement } from '@fairmark/db';
+  import type { QualityResult } from '@fairmark/core/ai';
   import FilePlus from '@lucide/svelte/icons/file-plus';
   import Search from '@lucide/svelte/icons/search';
   import FlaskConical from '@lucide/svelte/icons/flask-conical';
@@ -20,7 +20,8 @@
   let sys = $state<SystemInfo | null>(null);
   let copy = $state(true);
   let importing = $state(false);
-  let testing = $state<string | null>(null);
+  let checking = $state<{ id: string; done: number; total: number } | null>(null);
+  let qualities = $state<Record<string, QualityResult>>({});
   let ollama = $state<OllamaModel[] | null | undefined>(undefined);
   let serverPath = $state('');
   const desktop = isTauri();
@@ -32,6 +33,7 @@
       models = await listModels(db);
       activeId = await getActiveModelId(db);
       agreements = Object.fromEntries((await modelAgreement(db)).map((a) => [a.modelId, a]));
+      qualities = await modelQualities(db);
       serverPath = (await db.getMeta('ai_server_path')) ?? '';
     })();
   });
@@ -41,7 +43,7 @@
   });
 
   const gb = (n: number) => (n / GB).toLocaleString(prefs.lang === 'ar' ? 'ar-MA' : prefs.lang, { maximumFractionDigits: 1 });
-  const fitOf = (m: AiModel): Fit | null => (sys && m.sizeBytes ? memoryFit(m.sizeBytes, { total: sys.totalMemory, available: sys.availableMemory }, m.ctx) : null);
+  const fitOf = (m: AiModel): Fit | null => (sys && m.sizeBytes ? memoryFit(m.sizeBytes, { total: sys.totalMemory, available: sys.availableMemory }, m.ctx, `${m.name} ${m.location}`) : null);
   const pct = (x: number) => `${Math.round(x * 100)} %`;
 
   async function act(fn: () => Promise<unknown>, done?: string) {
@@ -74,34 +76,17 @@
 
   const ollamaNew = $derived((ollama ?? []).filter((o) => !models.some((m) => m.kind === 'ollama' && m.location === o.name)));
 
-  /** Grades a known answer with the model: shows the speed on this PC and that the model works. */
-  async function test(m: AiModel) {
-    testing = m.id;
-    const item: SnapshotItem = {
-      pos: 1,
-      questionId: 'test',
-      revision: 1,
-      points: 4,
-      stemHtml: '<p>Étudier les variations de la fonction f(x) = x² − 3x + 2 sur ℝ.</p>',
-      payload: { type: 'SHORT_ANSWER' },
-      modelAnswer: "f'(x) = 2x − 3 ; f décroît sur ]−∞ ; 1,5] puis croît sur [1,5 ; +∞[ ; minimum f(1,5) = −0,25.",
-      rubric: [
-        { id: 'c1', description: "Dérivée correcte : f'(x) = 2x − 3", points: 1 },
-        { id: 'c2', description: 'Sens de variation correct de part et d’autre de 1,5', points: 2 },
-        { id: 'c3', description: 'Minimum identifié en x = 1,5', points: 1 },
-      ],
-      objectiveIds: [],
-    };
+  /** Grades the reference answers with the model: shows whether it grades like a teacher, and its speed on this PC. */
+  async function check(m: AiModel) {
+    checking = { id: m.id, done: 0, total: 8 };
     try {
-      const base = await aiWorker.ensureRuntime(m);
-      const ai = { allowPartial: true, fullCreditThreshold: 0.8, reviewBelowConfidence: 0.6, feedback: 'CONCISE' as const };
-      const r = await aiWorker.gradeOne(base, m, item, "f'(x) = 2x − 3, nulle en 1,5 : f décroît avant 1,5 et croît après, minimum en x = 1,5.", 'fr', ai);
-      toasts.show(t('ai.testResult', { points: r.grade.points ?? '–', max: 4, s: Math.round(r.ms / 100) / 10 }), { tone: r.grade.points === null ? 'error' : 'success', ms: 8000 });
+      const q = await aiWorker.checkQuality(m, (done, total) => (checking = { id: m.id, done, total }));
+      await app.changed();
+      toasts.show(t('ai.checked', { verdict: t(`ai.quality.${q.verdict}`), qwk: q.qwk.toFixed(2), s: q.avgS }), { tone: q.verdict === 'poor' ? 'error' : 'success', ms: 10_000 });
     } catch (err) {
       toasts.show(errorMessage(err), { tone: 'error', ms: 8000 });
     } finally {
-      testing = null;
-      void aiWorker.kick(); // schedules the idle unload
+      checking = null;
     }
   }
 
@@ -147,6 +132,7 @@
       {#each models as m (m.id)}
         {@const fit = fitOf(m)}
         {@const ag = agreements[m.id]}
+        {@const q = qualities[m.id]}
         <li class:active={m.id === activeId}>
           <div class="line1">
             <strong class="name" dir="auto">{m.name}</strong>
@@ -160,8 +146,18 @@
             {:else}
               <button class="btn" onclick={() => act(() => setActiveModel(app.store!, m.id))}>{t('ai.use')}</button>
             {/if}
-            <button class="btn ghost" disabled={testing !== null || aiWorker.runs.some((r) => r.state === 'running')} onclick={() => test(m)}><FlaskConical size={15} /> {testing === m.id ? t('ai.testing') : t('ai.test')}</button>
+            <button class="btn ghost" disabled={checking !== null || aiWorker.runs.some((r) => r.state === 'running')} onclick={() => check(m)} title={t('ai.checkHint')}>
+              <FlaskConical size={15} /> {checking?.id === m.id ? t('ai.checking', { done: checking.done, total: checking.total }) : t('ai.check')}
+            </button>
             <button class="btn ghost icon" title={t('ai.remove')} aria-label={t('ai.remove')} onclick={() => act(() => removeModel(app.store!, m.id), t('ai.removed'))}><Trash size={15} /></button>
+          </div>
+          <div class="line2">
+            {#if q}
+              <span class="quality {q.verdict}">{t(`ai.quality.${q.verdict}`)}</span>
+              <span class="muted">{t('ai.qualityLine', { qwk: q.qwk.toFixed(2), mae: pct(q.mae), s: q.avgS })}</span>
+            {:else}
+              <span class="muted">{t('ai.qualityNone')}</span>
+            {/if}
           </div>
           <div class="line2 muted">
             {#if ag && ag.n > 0}{t('ai.agreement', { within: pct(ag.within10), qwk: ag.qwk.toFixed(2), n: ag.n })}{:else}{t('ai.agreementNone')}{/if}
@@ -337,6 +333,22 @@
   .tier.large {
     color: var(--accent);
     border-color: var(--accent);
+  }
+  .quality {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+  }
+  .quality.good {
+    color: var(--success);
+  }
+  .quality.fair {
+    color: var(--warning);
+  }
+  .quality.poor {
+    color: var(--danger);
   }
   .fit.ok {
     color: var(--success);

@@ -1,0 +1,222 @@
+{
+ "label": "gemma-3-1b-acer-prompt-v2",
+ "kind": "gguf",
+ "model": "local",
+ "promptVersion": "fairmark-grader/2",
+ "date": "2026-11-15T16:34:51.840Z",
+ "overall": {
+  "n": 19,
+  "unusable": 0,
+  "mae": 0.47,
+  "within10": 0.11,
+  "qwk": 0.09,
+  "meanS": 18.5,
+  "p95S": 29,
+  "review": 0
+ },
+ "byLang": {
+  "fr": {
+   "n": 13,
+   "unusable": 0,
+   "mae": 0.52,
+   "within10": 0.08,
+   "qwk": 0.01,
+   "meanS": 19.1,
+   "p95S": 29,
+   "review": 0
+  },
+  "ar": {
+   "n": 3,
+   "unusable": 0,
+   "mae": 0.25,
+   "within10": 0.33,
+   "qwk": 0.62,
+   "meanS": 17.1,
+   "p95S": 17.6,
+   "review": 0
+  },
+  "en": {
+   "n": 3,
+   "unusable": 0,
+   "mae": 0.5,
+   "within10": 0,
+   "qwk": 0,
+   "meanS": 16.9,
+   "p95S": 17.8,
+   "review": 0
+  }
+ },
+ "rows": [
+  {
+   "item": "fr-math-variations",
+   "lang": "fr",
+   "teacher": 1,
+   "model": 1,
+   "ms": 21137,
+   "review": null,
+   "feedback": "Bien formulée, la dérivée est correcte et le minimum est bien identifié."
+  },
+  {
+   "item": "fr-math-variations",
+   "lang": "fr",
+   "teacher": 0.25,
+   "model": 1,
+   "ms": 19650,
+   "review": null,
+   "feedback": "Bien, la dérivée est correctement calculée.  La fonction est croissante sur l'intervalle donné."
+  },
+  {
+   "item": "fr-math-variations",
+   "lang": "fr",
+   "teacher": 0,
+   "model": 1,
+   "ms": 20367,
+   "review": null,
+   "feedback": "Bien, tu as bien compris la dérivée.  Tu as bien identifié les points clés."
+  },
+  {
+   "item": "fr-math-variations",
+   "lang": "fr",
+   "teacher": 0,
+   "model": 0.75,
+   "ms": 18844,
+   "review": null,
+   "feedback": "Votre réponse est incomplète. Veuillez fournir une explication de la dérivée et de la variation de la fonction."
+  },
+  {
+   "item": "fr-network-dhcp",
+   "lang": "fr",
+   "teacher": 1,
+   "model": 0.83,
+   "ms": 29033,
+   "review": null,
+   "feedback": "Bien que l'exemple soit pertinent, l'explication est un peu simplifiée.  Il serait plus précis de préciser que le DHCP *détermine* l'adresse IP, et non que le serveur *attribue* automatiquement.  Il est important de souligner que le DHCP est un outil de *distribution* d'adresses, et non d'attribution directe."
+  },
+  {
+   "item": "fr-network-dhcp",
+   "lang": "fr",
+   "teacher": 0.3333333333333333,
+   "model": 0.83,
+   "ms": 20281,
+   "review": null,
+   "feedback": "Bien, vous avez bien expliqué le rôle du serveur DHCP.  Concentrez-vous sur la description de son action principale."
+  },
+  {
+   "item": "fr-network-dhcp",
+   "lang": "fr",
+   "teacher": 0,
+   "model": 0.83,
+   "ms": 28378,
+   "review": null,
+   "feedback": "Bien que l'explication soit correcte, l'exemple de google.com est un peu vague. Pour plus de clarté, vous pourriez préciser que le DHCP utilise le nom de domaine pour déterminer l'adresse IP."
+  },
+  {
+   "item": "fr-svt-photosynthese",
+   "lang": "fr",
+   "teacher": 1,
+   "model": 0.75,
+   "ms": 16448,
+   "review": null,
+   "feedback": "Bien que l'expression soit correcte, la précision du vocabulaire (chloroplastes) est à améliorer."
+  },
+  {
+   "item": "fr-svt-photosynthese",
+   "lang": "fr",
+   "teacher": 0.5,
+   "model": 1,
+   "ms": 17717,
+   "review": null,
+   "feedback": "Bien que la réponse se concentre sur la mitochondrie, elle ne mentionne pas la photosynthèse. Il faut préciser l'endroit où se déroule la photosynthèse."
+  },
+  {
+   "item": "fr-svt-photosynthese",
+   "lang": "fr",
+   "teacher": 0,
+   "model": 0.75,
+   "ms": 16128,
+   "review": null,
+   "feedback": "Bien que la localisation soit correcte, l'explication est trop concise. Il faudrait préciser le rôle du noyau dans le processus."
+  },
+  {
+   "item": "ar-history",
+   "lang": "ar",
+   "teacher": 1,
+   "model": 1,
+   "ms": 17646,
+   "review": null,
+   "feedback": "السبب الأول صحيح، والسبب الثاني صحيح ومختلف."
+  },
+  {
+   "item": "ar-history",
+   "lang": "ar",
+   "teacher": 0.5,
+   "model": 0.75,
+   "ms": 16095,
+   "review": null,
+   "feedback": "السبب الثاني صحيح ومختلف عن السبب الأول."
+  },
+  {
+   "item": "ar-history",
+   "lang": "ar",
+   "teacher": 0,
+   "model": 0.5,
+   "ms": 17544,
+   "review": null,
+   "feedback": "السبب الثاني صحيح ومختلف عن السبب الأول."
+  },
+  {
+   "item": "en-reading",
+   "lang": "en",
+   "teacher": 1,
+   "model": 0.75,
+   "ms": 17817,
+   "review": null,
+   "feedback": "The student correctly identifies two reasons for leaving the village. The reasoning is logical and well-stated."
+  },
+  {
+   "item": "en-reading",
+   "lang": "en",
+   "teacher": 0.5,
+   "model": 1,
+   "ms": 16366,
+   "review": null,
+   "feedback": "The student correctly identifies the reason for leaving the village, but the reasoning is somewhat simplistic. Consider elaborating on *why* the drought caused the lack of work."
+  },
+  {
+   "item": "en-reading",
+   "lang": "en",
+   "teacher": 0,
+   "model": 0.75,
+   "ms": 16408,
+   "review": null,
+   "feedback": "The student's answer demonstrates a clear understanding of the narrator's motivation, but it lacks the specific reasons provided in the text."
+  },
+  {
+   "item": "fr-physique-overall",
+   "lang": "fr",
+   "teacher": 1,
+   "model": 0.5,
+   "ms": 14135,
+   "review": null,
+   "feedback": "Bien, l'idée est correcte, mais la formulation est un peu plus précise."
+  },
+  {
+   "item": "fr-physique-overall",
+   "lang": "fr",
+   "teacher": 0.25,
+   "model": 0.5,
+   "ms": 12921,
+   "review": null,
+   "feedback": "La réponse est correcte, mais ne précise pas le principe d'inertie."
+  },
+  {
+   "item": "fr-physique-overall",
+   "lang": "fr",
+   "teacher": 0,
+   "model": 0.5,
+   "ms": 13711,
+   "review": null,
+   "feedback": "Bien que l'expression soit correcte, elle ne précise pas la nature des forces qui s'exercent."
+  }
+ ]
+}

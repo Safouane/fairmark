@@ -1,0 +1,222 @@
+{
+ "label": "gemma-4-e2b-acer-prompt-v2",
+ "kind": "gguf",
+ "model": "local",
+ "promptVersion": "fairmark-grader/2",
+ "date": "2026-11-15T16:56:09.162Z",
+ "overall": {
+  "n": 19,
+  "unusable": 0,
+  "mae": 0.08,
+  "within10": 0.79,
+  "qwk": 0.91,
+  "meanS": 26.7,
+  "p95S": 48.1,
+  "review": 9
+ },
+ "byLang": {
+  "fr": {
+   "n": 13,
+   "unusable": 0,
+   "mae": 0.04,
+   "within10": 0.85,
+   "qwk": 0.97,
+   "meanS": 27.1,
+   "p95S": 48.1,
+   "review": 5
+  },
+  "ar": {
+   "n": 3,
+   "unusable": 0,
+   "mae": 0.17,
+   "within10": 0.67,
+   "qwk": 0.8,
+   "meanS": 25.6,
+   "p95S": 31.5,
+   "review": 2
+  },
+  "en": {
+   "n": 3,
+   "unusable": 0,
+   "mae": 0.17,
+   "within10": 0.67,
+   "qwk": 0.8,
+   "meanS": 25.6,
+   "p95S": 29.1,
+   "review": 2
+  }
+ },
+ "rows": [
+  {
+   "item": "fr-math-variations",
+   "lang": "fr",
+   "teacher": 1,
+   "model": 1,
+   "ms": 36709,
+   "review": null,
+   "feedback": "Votre raisonnement est correct, mais il manque la valeur du minimum."
+  },
+  {
+   "item": "fr-math-variations",
+   "lang": "fr",
+   "teacher": 0.25,
+   "model": 0.25,
+   "ms": 28604,
+   "review": null,
+   "feedback": "Vous devez fournir l'analyse complète des variations de la fonction."
+  },
+  {
+   "item": "fr-math-variations",
+   "lang": "fr",
+   "teacher": 0,
+   "model": 0,
+   "ms": 31590,
+   "review": "zero_on_answer",
+   "feedback": "Votre dérivée et l'analyse de variation sont incorrectes."
+  },
+  {
+   "item": "fr-math-variations",
+   "lang": "fr",
+   "teacher": 0,
+   "model": 0,
+   "ms": 28637,
+   "review": "zero_on_answer",
+   "feedback": "Veuillez effectuer les calculs nécessaires pour résoudre cet exercice."
+  },
+  {
+   "item": "fr-network-dhcp",
+   "lang": "fr",
+   "teacher": 1,
+   "model": 1,
+   "ms": 48112,
+   "review": null,
+   "feedback": "Votre réponse est correcte et couvre les points essentiels du rôle du DHCP."
+  },
+  {
+   "item": "fr-network-dhcp",
+   "lang": "fr",
+   "teacher": 0.3333333333333333,
+   "model": 0.33,
+   "ms": 32603,
+   "review": null,
+   "feedback": "Votre réponse est trop courte et manque de détails sur le fonctionnement du DHCP."
+  },
+  {
+   "item": "fr-network-dhcp",
+   "lang": "fr",
+   "teacher": 0,
+   "model": 0,
+   "ms": 32964,
+   "review": "zero_on_answer",
+   "feedback": "Votre réponse ne décrit pas correctement le rôle du serveur DHCP."
+  },
+  {
+   "item": "fr-svt-photosynthese",
+   "lang": "fr",
+   "teacher": 1,
+   "model": 1,
+   "ms": 21163,
+   "review": null,
+   "feedback": "Votre réponse est correcte et précise."
+  },
+  {
+   "item": "fr-svt-photosynthese",
+   "lang": "fr",
+   "teacher": 0.5,
+   "model": 0.25,
+   "ms": 22076,
+   "review": null,
+   "feedback": "La photosynthèse se déroule dans les chloroplastes et produit du glucose et de l'oxygène."
+  },
+  {
+   "item": "fr-svt-photosynthese",
+   "lang": "fr",
+   "teacher": 0,
+   "model": 0,
+   "ms": 20246,
+   "review": "zero_on_answer",
+   "feedback": "Vous avez indiqué la mauvaise localisation de la photosynthèse."
+  },
+  {
+   "item": "ar-history",
+   "lang": "ar",
+   "teacher": 1,
+   "model": 1,
+   "ms": 31513,
+   "review": null,
+   "feedback": "لقد ذكرت سببين صحيحين للحرب، ولكن يفضل ذكر سببين مختلفين عن بعضهما البعض."
+  },
+  {
+   "item": "ar-history",
+   "lang": "ar",
+   "teacher": 0.5,
+   "model": 0,
+   "ms": 21759,
+   "review": "zero_on_answer",
+   "feedback": "أنت ذكرت سبباً واحداً فقط، ويجب أن تذكر سببين."
+  },
+  {
+   "item": "ar-history",
+   "lang": "ar",
+   "teacher": 0,
+   "model": 0,
+   "ms": 23543,
+   "review": "zero_on_answer",
+   "feedback": "لم تذكر سببين من أسباب الحرب العالمية الأولى."
+  },
+  {
+   "item": "en-reading",
+   "lang": "en",
+   "teacher": 1,
+   "model": 1,
+   "ms": 29086,
+   "review": null,
+   "feedback": "Your answer accurately identifies the two reasons for leaving the village."
+  },
+  {
+   "item": "en-reading",
+   "lang": "en",
+   "teacher": 0.5,
+   "model": 0,
+   "ms": 24743,
+   "review": "zero_on_answer",
+   "feedback": "You need to provide two specific reasons for the narrator's decision to leave the village."
+  },
+  {
+   "item": "en-reading",
+   "lang": "en",
+   "teacher": 0,
+   "model": 0,
+   "ms": 22921,
+   "review": "zero_on_answer",
+   "feedback": "Your answer does not address the reasons provided in the text for the narrator leaving the village."
+  },
+  {
+   "item": "fr-physique-overall",
+   "lang": "fr",
+   "teacher": 1,
+   "model": 1,
+   "ms": 18330,
+   "review": null,
+   "feedback": "Votre réponse est correcte et bien formulée."
+  },
+  {
+   "item": "fr-physique-overall",
+   "lang": "fr",
+   "teacher": 0.25,
+   "model": 0.5,
+   "ms": 15754,
+   "review": null,
+   "feedback": "Votre réponse est trop vague, il faut expliquer le principe dans un référentiel."
+  },
+  {
+   "item": "fr-physique-overall",
+   "lang": "fr",
+   "teacher": 0,
+   "model": 0,
+   "ms": 16077,
+   "review": "zero_on_answer",
+   "feedback": "Votre réponse ne décrit pas le principe d'inertie."
+  }
+ ]
+}

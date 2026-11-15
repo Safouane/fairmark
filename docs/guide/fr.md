@@ -57,9 +57,10 @@ Fairmark fonctionne entièrement sur votre ordinateur, sans internet ni compte. 
 ### Correction des réponses ouvertes par IA
 
 1. **Paramètres → Correction par IA** : ajoutez un modèle (fichier `.gguf` depuis une clé USB, ou un modèle déjà présent dans Ollama). Fairmark indique s’il tient dans la mémoire de l’ordinateur.
-   - PC de 4 Go : un modèle **léger** (1 à 2 B).
-   - PC de 8 Go ou plus : un modèle **standard** (3 à 4 B), plus précis.
-   - Vous pouvez changer de modèle à tout moment ; **Tester** montre la vitesse sur votre PC.
+   - Recommandé, même sur un portable de 4 Go : **Gemma 4 E2B** (fichier `gemma-4-E2B-it-Q4_K_M.gguf`, ≈ 27 s par réponse sur un i5 de 4 Go). Fermez les autres programmes pendant la correction.
+   - Évitez les modèles de 1 B : rapides, mais ils notent mal.
+   - Cliquez sur **Vérifier la qualité** : le modèle corrige 8 réponses de référence et Fairmark indique s’il « note comme l’enseignant », s’il est « correct, à vérifier » ou « peu fiable », avec sa vitesse sur votre PC.
+   - Vous pouvez changer de modèle à tout moment.
 2. **Résultats → Correction IA → Corriger avec l’IA** : la correction tourne en arrière-plan (pause et reprise possibles). Comptez 20 à 60 secondes par réponse selon le PC.
 3. La liste **À revoir** rassemble les cas douteux (modèle peu sûr, 0 point sur une réponse rédigée, réponse inutilisable). Ouvrez la copie, lisez les critères et l’extrait cité, ajustez si besoin.
 4. **Comparer avec un autre modèle** fait corriger les mêmes réponses par un second modèle sans toucher aux notes ; vous adoptez ses notes ou non. Vos propres ajustements restent prioritaires.

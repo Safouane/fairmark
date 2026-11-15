@@ -57,9 +57,10 @@ Fairmark runs entirely on your computer, with no internet and no account. This g
 ### AI grading of open answers
 
 1. **Settings → AI grading**: add a model (a `.gguf` file from a USB stick, or a model already in Ollama). Fairmark shows whether it fits the computer's memory.
-   - 4 GB PC: a **light** model (1–2B).
-   - 8 GB or more: a **standard** model (3–4B), more accurate.
-   - You can switch models at any time; **Test** shows the speed on your PC.
+   - Recommended, even on a 4 GB laptop: **Gemma 4 E2B** (file `gemma-4-E2B-it-Q4_K_M.gguf`, ≈ 27 s per answer on a 4 GB i5). Close other programs while it grades.
+   - Avoid 1B models: fast, but they grade poorly.
+   - Click **Check quality**: the model grades 8 reference answers and Fairmark tells you whether it "grades like the teacher", is "fair, check its grades" or "unreliable", with its speed on your PC.
+   - You can switch models at any time.
 2. **Results → AI grading → Grade with AI**: grading runs in the background (pause and resume). Allow 20 to 60 seconds per answer depending on the PC.
 3. The **To review** list gathers doubtful cases (model unsure, 0 points on a written answer, unusable reply). Open the sheet, read the criteria and the quoted words, adjust if needed.
 4. **Compare with another model** has a second model grade the same answers without changing any grade; you adopt its grades or not. Your own adjustments always win.

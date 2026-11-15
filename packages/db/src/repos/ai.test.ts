@@ -142,7 +142,7 @@ describe('grading runs', () => {
     const alaoui = rows.find((r) => r.students[0]!.lastName === 'Alaoui')!;
     expect(alaoui).toMatchObject({ points: 5, pending: 0 });
     const detail = (await getSubmission(db, alaoui.submissionId))!;
-    expect(detail.answers[1]).toMatchObject({ aiPoints: 4, status: 'graded', ai: { modelName: 'Gemma 4 E2B', promptVersion: 'fairmark-grader/1', feedback: 'Bien.' } });
+    expect(detail.answers[1]).toMatchObject({ aiPoints: 4, status: 'graded', ai: { modelName: 'Gemma 4 E2B', promptVersion: 'fairmark-grader/2', feedback: 'Bien.' } });
 
     const queue = await reviewQueue(db, snapshot.examVersionId);
     expect(queue).toEqual([expect.objectContaining({ pos: 2, aiPoints: 0, reason: 'zero_on_answer', students: 'Benali X' })]);
@@ -212,5 +212,19 @@ describe('comparing models', () => {
     const alaoui = await answerOf('Alaoui');
     expect(alaoui).toMatchObject({ overridePoints: 4, finalPoints: 4, status: 'reviewed' }); // the teacher's grade wins
     await expect(adoptRun(db, cmp)).rejects.toMatchObject({ code: 'invalid' });
+  });
+});
+
+describe('model quality check', () => {
+  it('stores the latest check per model, logs it, and ignores checks made with an older prompt', async () => {
+    const { setModelQuality, modelQualities } = await import('./ai.ts');
+    const { PROMPT_VERSION } = await import('@fairmark/core/ai');
+    const id = await addModel(db, { name: 'gemma-3-1b', kind: 'gguf', location: 'C:/m/g1b.gguf', sizeBytes: 8e8 });
+    const result = { n: 8, unusable: 0, qwk: 0.17, mae: 0.44, within10: 0.37, avgS: 16.7, verdict: 'poor' as const, promptVersion: PROMPT_VERSION, at: '2026-11-15T16:00:00Z' };
+    await setModelQuality(db, id, result);
+    expect(await modelQualities(db)).toEqual({ [id]: result });
+    await setModelQuality(db, id, { ...result, promptVersion: 'fairmark-grader/0' });
+    expect(await modelQualities(db)).toEqual({});
+    expect((await db.readLog()).filter((e) => e.kind === 'ai.model_checked')).toHaveLength(2);
   });
 });

@@ -1,0 +1,222 @@
+{
+ "label": "gemma-3-1b-q4km-acer-i5-10210u",
+ "kind": "gguf",
+ "model": "local",
+ "promptVersion": "fairmark-grader/1",
+ "date": "2026-11-15T16:26:44.541Z",
+ "overall": {
+  "n": 19,
+  "unusable": 0,
+  "mae": 0.44,
+  "within10": 0.37,
+  "qwk": 0.17,
+  "meanS": 16.7,
+  "p95S": 21,
+  "review": 1
+ },
+ "byLang": {
+  "fr": {
+   "n": 13,
+   "unusable": 0,
+   "mae": 0.46,
+   "within10": 0.38,
+   "qwk": 0.14,
+   "meanS": 17.3,
+   "p95S": 21,
+   "review": 1
+  },
+  "ar": {
+   "n": 3,
+   "unusable": 0,
+   "mae": 0.5,
+   "within10": 0.33,
+   "qwk": 0,
+   "meanS": 17,
+   "p95S": 18.7,
+   "review": 0
+  },
+  "en": {
+   "n": 3,
+   "unusable": 0,
+   "mae": 0.33,
+   "within10": 0.33,
+   "qwk": 0.5,
+   "meanS": 14.2,
+   "p95S": 14.5,
+   "review": 0
+  }
+ },
+ "rows": [
+  {
+   "item": "fr-math-variations",
+   "lang": "fr",
+   "teacher": 1,
+   "model": 1,
+   "ms": 19441,
+   "review": null,
+   "feedback": "Bien que la fonction s'annule, vous avez correctement identifié les points de maximum et minimum. Continuez à explorer les variations de la fonction."
+  },
+  {
+   "item": "fr-math-variations",
+   "lang": "fr",
+   "teacher": 0.25,
+   "model": 1,
+   "ms": 18201,
+   "review": null,
+   "feedback": "Bien! Tu as correctement calculé la dérivée et identifié la région de croissance.  Tu as aussi trouvé le minimum."
+  },
+  {
+   "item": "fr-math-variations",
+   "lang": "fr",
+   "teacher": 0,
+   "model": 0.75,
+   "ms": 19393,
+   "review": null,
+   "feedback": "Bien que vous ayez calculé la dérivée, vous n'avez pas justifié votre réponse en expliquant le sens de variation. Concentrez-vous sur la définition de la dérivée."
+  },
+  {
+   "item": "fr-math-variations",
+   "lang": "fr",
+   "teacher": 0,
+   "model": 0,
+   "ms": 19919,
+   "review": "zero_on_answer",
+   "feedback": "Bien que tu aies indiqué que tu ne sais pas, la réponse contient des informations pertinentes sur la variation de la fonction. Il est important de bien comprendre les concepts de la fonction."
+  },
+  {
+   "item": "fr-network-dhcp",
+   "lang": "fr",
+   "teacher": 1,
+   "model": 1,
+   "ms": 21039,
+   "review": null,
+   "feedback": "Bien que l'exemple soit pertinent, l'explication est un peu simplifiée.  Il faudrait préciser que le DHCP est utilisé pour *définir* l'adresse IP, et non pour la *donner* directement."
+  },
+  {
+   "item": "fr-network-dhcp",
+   "lang": "fr",
+   "teacher": 0.3333333333333333,
+   "model": 1,
+   "ms": 19767,
+   "review": null,
+   "feedback": "Bien que l'idée soit correcte, l'explication est un peu vague.  Il faudrait préciser que le serveur DHCP *attribue* les adresses, et non que le serveur *donne* les adresses."
+  },
+  {
+   "item": "fr-network-dhcp",
+   "lang": "fr",
+   "teacher": 0,
+   "model": 1,
+   "ms": 19791,
+   "review": null,
+   "feedback": "Bien que l'idée soit correcte, l'explication est un peu vague.  Il faudrait préciser que le DHCP est utilisé pour attribuer des adresses IP *à la machine*, et non pour traduire les noms de domaine."
+  },
+  {
+   "item": "fr-svt-photosynthese",
+   "lang": "fr",
+   "teacher": 1,
+   "model": 0.75,
+   "ms": 15202,
+   "review": null,
+   "feedback": "Bien que l'expression soit correcte, la précision de la localisation (chloroplastes) est un peu vague.  Il serait plus précis de mentionner le lieu exact."
+  },
+  {
+   "item": "fr-svt-photosynthese",
+   "lang": "fr",
+   "teacher": 0.5,
+   "model": 0.5,
+   "ms": 16535,
+   "review": null,
+   "feedback": "Bien que la mitochondrie soit un site de production d'énergie, l'endroit où se déroule la photosynthèse est la cellule végétale, et les produits sont le glucose et le dioxygène."
+  },
+  {
+   "item": "fr-svt-photosynthese",
+   "lang": "fr",
+   "teacher": 0,
+   "model": 0.75,
+   "ms": 14662,
+   "review": null,
+   "feedback": "Bien que le lieu soit mentionné, l'explication est plus précise. Concentrez-vous sur la localisation du lieu de la photosynthèse."
+  },
+  {
+   "item": "ar-history",
+   "lang": "ar",
+   "teacher": 1,
+   "model": 1,
+   "ms": 17269,
+   "review": null,
+   "feedback": "الجواب يذكر أسبابين رئيسيين للحرب العالمية الأولى، وهما التنافس على المستعمرات والسباق الاستعماري.  الجواب يوضح أسبابًا محددة لكل سبب."
+  },
+  {
+   "item": "ar-history",
+   "lang": "ar",
+   "teacher": 0.5,
+   "model": 1,
+   "ms": 18664,
+   "review": null,
+   "feedback": "الرد يذكر سباق التسلح كسبب رئيسي، وهو صحيح.  الرد الثاني يضيف سببًا آخر مهمًا، مما يدل على فهم جيد للموضوع."
+  },
+  {
+   "item": "ar-history",
+   "lang": "ar",
+   "teacher": 0,
+   "model": 1,
+   "ms": 15179,
+   "review": null,
+   "feedback": "الجواب يذكر أسبابًا اقتصادية، لكنه لا يذكر أسبابًا مباشرة للحرب."
+  },
+  {
+   "item": "en-reading",
+   "lang": "en",
+   "teacher": 1,
+   "model": 1,
+   "ms": 14492,
+   "review": null,
+   "feedback": "Your answer clearly explains the reasons for leaving the village. The evidence provided is relevant and well-stated."
+  },
+  {
+   "item": "en-reading",
+   "lang": "en",
+   "teacher": 0.5,
+   "model": 1,
+   "ms": 13735,
+   "review": null,
+   "feedback": "Your answer clearly states two reasons for leaving the village. Good job!"
+  },
+  {
+   "item": "en-reading",
+   "lang": "en",
+   "teacher": 0,
+   "model": 0.5,
+   "ms": 14316,
+   "review": null,
+   "feedback": "Your answer focuses on a single reason, but the text suggests a desire for travel and seeing the sea, which is a good starting point. Consider expanding on this idea to provide more detail."
+  },
+  {
+   "item": "fr-physique-overall",
+   "lang": "fr",
+   "teacher": 1,
+   "model": 1,
+   "ms": 13800,
+   "review": null,
+   "feedback": "Bien que le concept soit correct, l'expression est un peu plus concise.  Il est important de préciser que l'inertie est une propriété du corps, pas seulement de ses forces."
+  },
+  {
+   "item": "fr-physique-overall",
+   "lang": "fr",
+   "teacher": 0.25,
+   "model": 1,
+   "ms": 12043,
+   "review": null,
+   "feedback": "L'énoncé met en évidence le principe d'inertie, ce qui est correct.  Il est bien que le corps reste à sa vitesse."
+  },
+  {
+   "item": "fr-physique-overall",
+   "lang": "fr",
+   "teacher": 0,
+   "model": 1,
+   "ms": 14712,
+   "review": null,
+   "feedback": "Bien que l'expression soit correcte, l'énoncé est un peu plus précis et utilise le terme 'centre d'inertie' qui n'est pas directement lié à la notion de principe d'inertie.  Il est plus pertinent de parler de la somme des forces et de l'accélération."
+  }
+ ]
+}

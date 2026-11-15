@@ -207,6 +207,15 @@ Teacher PCs range from the 4 GB reference laptop (Acer Extensa 215-51: i5-10210U
 - **Memory:** the model is unloaded 90 s after the queue empties, giving the RAM back to Windows. Tiers use the larger of the size in the name and the size implied by the file, because "effective" sizes (Gemma's E2B is a 3.2 GB file) understate the memory needed.
 - **Log events:** `ai.model_added`, `ai.model_activated`, `ai.model_removed`, `ai.run_started`, `ai.run_finished`, `ai.run_cancelled`, `ai.run_adopted` (model name, file sha256 as evidence, prompt version, counts). Individual AI grades stay in `grading_jobs`; teacher overrides are logged as before.
 - **Measured on the development PC** (CPU only, Gemma 4 E2B Q4_K_M, 4 threads): about 20–25 s per answer with thinking off, against 80 s and no usable answer with thinking on. On the sample golden set (19 answers, fr/ar/en): weighted κ 0.87, mean gap 11 % of the points, 68 % within ±10 %, no unusable reply; where it disagreed it was mostly stricter than the teacher (0 instead of partial credit), and those answers land in the review queue. Report: `tools/llm-eval/reports/`. The sample set is small: replace it with real, anonymized answers before choosing a default model.
+- **Measured on the 4 GB reference laptop** (Acer Extensa 215-51, i5-10210U, 3.8 GB, Fairmark open; engine reached through SSH, same flags as the app; reports in `tools/llm-eval/reports/`):
+
+  | Model | Resident memory | Load | Per answer (mean / p95) | κ vs teacher | Verdict |
+  |---|---|---|---|---|---|
+  | Gemma 3 1B Q4_K_M | ≈ 0.98 GB peak | 4 s | 16.7 s / 21 s | 0.17 (prompt v1), 0.09 (v2) | too unreliable: gives credit to wrong answers |
+  | Gemma 4 E2B Q4_K_M (3.2 GB file) | ≈ 1.5 GB | 13 s | 26.7 s / 48 s | **0.91** (prompt v2) | recommended for every PC |
+
+  Gemma 4 E2B's per-layer embeddings stay memory-mapped, so it needs far less RAM than its file size: tiers and the memory check use the "effective" size (E2B) for such models. Prompt v2 (`fairmark-grader/2`) makes the model write the evidence and a short check before its verdict (grammar-constrained output follows the schema's field order); it raised Gemma 4 E2B from κ 0.87 to 0.91 but cannot rescue a 1B model.
+- **Quality check in Settings:** every model can be checked on the teacher's own PC against 8 reference answers (right, partial and wrong, fr/ar/en). The verdict ("grades like the teacher" / "fair" / "unreliable") is logged (`ai.model_checked`) and shown before grading starts, so a weak model is caught before it grades students.
 
 ## Packaging and data
 

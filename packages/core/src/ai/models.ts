@@ -2,8 +2,8 @@
  * Model library helpers: tiers, memory fit and runtime request shapes. Pure functions, shared by
  * the teacher app (Settings, the grading worker) and tools/llm-eval.
  *
- * The teacher can swap models at any time: a 4B model that does not fit on a 4 GB laptop can be
- * replaced by a 1B one, and a stronger PC can run a larger model. Every AI grade stores the model,
+ * The teacher can swap models at any time: a model that does not fit can be replaced by a lighter
+ * one, and a stronger PC can run a larger model. Every AI grade stores the model,
  * its file hash and the prompt version, so a change of model never silently rewrites old grades.
  */
 import type { GradingRequest } from './grading.ts';
@@ -19,21 +19,34 @@ export function paramsFromName(name: string): number | null {
   return m ? Number(m[1]!.replace(',', '.')) : null;
 }
 
+/** "Effective" sizes (Gemma's E2B, E4B): the file is larger, but only part of it stays in memory. */
+export function effectiveParams(name: string): number | null {
+  const m = /(?:^|[^a-z0-9])e(\d+(?:[.,]\d+)?)\s*b(?![a-z])/i.exec(name.replace(/_/g, '-'));
+  return m ? Number(m[1]!.replace(',', '.')) : null;
+}
+
 /**
- * Light ≈ 1–2B (runs on 4 GB laptops), standard ≈ 3–4B (8 GB), large ≈ 7–8B (16 GB).
- * Uses the larger of the size in the name and the size implied by the file (Q4 ≈ 0.6 GB per
- * billion): "effective" sizes such as Gemma's E2B understate the memory the file really needs.
+ * Light ≈ up to 2B (runs on 4 GB laptops), standard ≈ 3–5B (8 GB), large ≈ 7B+ (16 GB).
+ * For "effective" sizes (E2B) the name is what counts; otherwise the larger of the size in the
+ * name and the size implied by the file (Q4 ≈ 0.6 GB per billion).
  */
 export function tierFor(name: string, sizeBytes: number | null): ModelTier {
+  const eff = effectiveParams(name);
   const fromName = paramsFromName(name);
   const fromFile = sizeBytes ? sizeBytes / GB / 0.6 : null;
-  const p = fromName === null && fromFile === null ? 4 : Math.max(fromName ?? 0, fromFile ?? 0);
+  const p = eff ?? (fromName === null && fromFile === null ? 4 : Math.max(fromName ?? 0, fromFile ?? 0));
   return p <= 2.2 ? 'light' : p <= 5.5 ? 'standard' : 'large';
 }
 
-/** RAM the runtime needs: weights + KV cache for one slot + runtime overhead. */
-export function ramNeeded(sizeBytes: number, ctx = 4096): number {
-  return sizeBytes + (ctx / 4096) * 0.35 * GB + 0.25 * GB;
+/**
+ * RAM the runtime needs: resident weights + KV cache for one slot + runtime overhead.
+ * Measured on the reference laptop (i5-10210U, 4 GB): Gemma 3 1B ≈ 0.98 GB peak; Gemma 4 E2B
+ * (3.2 GB file) ≈ 1.5 GB resident — the per-layer embeddings stay mapped on disk.
+ */
+export function ramNeeded(sizeBytes: number, ctx = 4096, name = ''): number {
+  const eff = effectiveParams(name);
+  const weights = eff !== null ? Math.min(sizeBytes, eff * 0.75 * GB) : sizeBytes;
+  return weights + (ctx / 4096) * 0.35 * GB + 0.25 * GB;
 }
 
 export type Fit = 'ok' | 'tight' | 'no';
@@ -42,8 +55,8 @@ export type Fit = 'ok' | 'tight' | 'no';
  * Whether the model fits in this PC's memory. "tight" works but swaps when other apps are open
  * (the reference 4 GB laptop has ~0.85 GB free with Windows alone): close other programs first.
  */
-export function memoryFit(sizeBytes: number, mem: { total: number; available: number }, ctx = 4096): Fit {
-  const need = ramNeeded(sizeBytes, ctx);
+export function memoryFit(sizeBytes: number, mem: { total: number; available: number }, ctx = 4096, name = ''): Fit {
+  const need = ramNeeded(sizeBytes, ctx, name);
   if (need <= mem.available) return 'ok';
   // Windows can page out other programs; above ~85 % of physical RAM it thrashes.
   return need <= mem.total * 0.85 ? 'tight' : 'no';
@@ -54,11 +67,15 @@ export function threadsFor(physicalCores: number): number {
   return Math.max(1, Math.min(8, physicalCores || 2));
 }
 
-/** Suggestions shown when the library is empty. Names only: files come from USB or Ollama. */
+/**
+ * Suggestions shown when the library is empty. Names only: files come from USB or Ollama.
+ * Measured with tools/llm-eval (reports/): Gemma 4 E2B grades like a teacher (κ 0.91) in ~27 s per
+ * answer on the 4 GB reference laptop; 1B models (Gemma 3 1B: κ 0.17) are too unreliable to suggest.
+ */
 export const SUGGESTED_MODELS: Record<ModelTier, string[]> = {
-  light: ['Gemma 3 1B Instruct (Q4_K_M)', 'Llama 3.2 1B Instruct (Q4_K_M)', 'Qwen3 1.7B (Q4_K_M)'],
-  standard: ['Gemma 3 4B Instruct (Q4_K_M)', 'Qwen3 4B (Q4_K_M)', 'Phi-4-mini Instruct (Q4_K_M)'],
-  large: ['Qwen3 8B (Q4_K_M)', 'Llama 3.1 8B Instruct (Q4_K_M)'],
+  light: ['Gemma 4 E2B Instruct (Q4_K_M)'],
+  standard: ['Gemma 4 E4B Instruct (Q4_K_M)', 'Qwen3 4B (Q4_K_M)'],
+  large: ['Qwen3 8B (Q4_K_M)'],
 };
 
 const SAMPLING = { temperature: 0, seed: 42 } as const;

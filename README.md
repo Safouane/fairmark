@@ -17,14 +17,14 @@ Tout fonctionne en local : pas de compte, pas de cloud, pas d’internet après 
 | **Banque de questions** | Plus de 5 000 questions restent fluides : recherche, filtres, éditeur avec formules (KaTeX), images, textes à trous, objectifs. |
 | **Examens** | Construire un examen, publier une version figée, exporter un fichier `exam.html` autonome par classe (fonctionne hors ligne sur d’anciens navigateurs, ES2017), imprimer une version papier. |
 | **Résultats** | Importer les copies depuis un dossier ou une clé USB, ou laisser Fairmark surveiller le dossier de réception de LocalSend. Les fichiers modifiés, en double ou inconnus sont signalés, jamais importés. Analyse des questions, maîtrise des objectifs, ajustement de note avec motif obligatoire, exports Excel et Massar. |
-| **Correction par IA** | Un modèle local corrige les réponses ouvertes critère par critère, avec extraits et commentaire. Les cas douteux vont dans une liste « à revoir ». L’enseignant peut changer de modèle à tout moment : 1B sur un portable de 4 Go, 4B ou plus sur un PC plus puissant, ou un modèle déjà présent dans Ollama. Un second modèle peut être comparé avant d’adopter ses notes. Les ajustements de l’enseignant priment toujours. |
+| **Correction par IA** | Un modèle local corrige les réponses ouvertes critère par critère, avec extraits et commentaire. Les cas douteux vont dans une liste « à revoir ». L’enseignant peut changer de modèle à tout moment, et un bouton « Vérifier la qualité » mesure sur son PC si un modèle note comme lui. Gemma 4 E2B convient même aux portables de 4 Go. Un second modèle peut être comparé avant d’adopter ses notes. Les ajustements de l’enseignant priment toujours. |
 | **Soutien** | Groupes suggérés d’après les résultats (« 6 élèves sous 50 % sur AN.2.2 »), séances de soutien, évaluation de suivi, maîtrise avant/après. |
 | **Élèves** | Listes de classes importées depuis les exports Massar (en-têtes arabes reconnus). |
 | **Journal d’activité** | En ajout seul, chaîné par hachage, vérifiable en un clic. Une clé de signature, conservée dans le Gestionnaire d’identification Windows, signe un point de contrôle chaque jour ; les codes notés hors de l’ordinateur (rapport d’inspection, cahier papier) sont enregistrés comme ancrages. |
 | **Dossier d’inspection** | Un clic exporte un `.zip` : un rapport imprimable (couverture, cahier de textes, évaluations, soutien, notes ajustées, correction par IA, page d’intégrité), le journal complet signé, les copies des élèves comme preuves, et `verify.html`, que l’inspecteur ouvre hors ligne pour obtenir un verdict vert ou rouge. Les noms des élèves peuvent être remplacés par des codes dans le rapport. |
 | **Depuis ExamForger v1** | Un seul import reprend banques, questions (formules et `[blancs]` convertis, images), listes de classes, examens et résultats, avec chaque note identique à la v1, depuis le dossier ExamForger (jamais modifié). |
 
-État : version 0.9.0, prête pour un pilote avec quelques enseignants ([liste de contrôle](docs/08-pilot.md)). Restent ouverts : la signature de code de l’installateur et les retours du pilote.
+État : version 0.9.1, prête pour un pilote avec quelques enseignants ([liste de contrôle](docs/08-pilot.md)). Restent ouverts : la signature de code de l’installateur et les retours du pilote.
 
 **Guides de l’enseignant :** [Français](docs/guide/fr.md) · [العربية](docs/guide/ar.md) · [English](docs/guide/en.md)
 
@@ -46,12 +46,14 @@ Ollama n’est **pas** nécessaire : le moteur d’IA (llama.cpp) est inclus dan
 
 1. Sur un PC connecté, téléchargez une fois un modèle au format GGUF, version **Q4_K_M** (avec LM Studio, ou sur huggingface.co en cherchant le nom du modèle suivi de « GGUF »).
 2. Apportez-le sur le PC de l’enseignant (clé USB).
-3. **Paramètres → Correction par IA → Ajouter un fichier .gguf…**, puis **Tester**.
+3. **Paramètres → Correction par IA → Ajouter un fichier .gguf…**, puis **Vérifier la qualité** (8 réponses de référence, quelques minutes).
 
 | PC | Catégorie | Exemples | Taille |
 |---|---|---|---|
-| Portable de 4 Go | Léger | Llama 3.2 1B, Gemma 3 1B, Qwen3 1.7B | ≈ 0,8–1,2 Go |
-| 8 Go ou plus | Standard | Gemma 3 4B, Qwen3 4B, Phi-4-mini | ≈ 2,5 Go |
+| Portable de 4 Go | Léger | **Gemma 4 E2B** (recommandé) | fichier 3,2 Go, ≈ 1,5 Go en mémoire |
+| 8 Go ou plus | Standard | Gemma 4 E4B, Qwen3 4B | ≈ 2,5–5 Go |
+
+Mesuré sur le portable de référence (Acer Extensa, i5-10210U, 4 Go) : Gemma 4 E2B note ≈ 27 s par réponse avec un accord κ 0,91 avec l’enseignant ; Gemma 3 1B est plus rapide (17 s) mais note mal (κ 0,17), il est déconseillé.
 
 Fairmark indique si chaque modèle tient dans la mémoire du PC. Si Ollama est déjà installé, **Chercher les modèles Ollama** ajoute ses modèles en un clic.
 

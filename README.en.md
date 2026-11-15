@@ -17,14 +17,14 @@ Everything runs locally: no account, no cloud, no internet needed after installa
 | **Question bank** | 5,000+ questions stay fast: search, filters, rich editor with math (KaTeX), images, fill-in-the-blanks, objectives. |
 | **Exams** | Build an exam, publish an immutable version, export one self-contained `exam.html` per class (works offline in old browsers, ES2017), print a paper version. |
 | **Results** | Import answer files from a folder or USB stick, or let Fairmark watch LocalSend's download folder. Tampered, duplicate or unknown files are reported, never imported. Item analysis, objective mastery, grade adjustments with a required reason, Excel and Massar exports. |
-| **AI grading** | A local model grades open answers criterion by criterion, with evidence and feedback. Doubtful grades go to a review list. The teacher can swap models at any time: a 1B model on a 4 GB laptop, 4B or larger on a stronger PC, or any model already in Ollama. A second model can be compared before its grades are adopted. Teacher adjustments always win. |
+| **AI grading** | A local model grades open answers criterion by criterion, with evidence and feedback. Doubtful grades go to a review list. The teacher can swap models at any time, and a “Check quality” button measures on their PC whether a model grades like them. Gemma 4 E2B suits even 4 GB laptops. A second model can be compared before its grades are adopted. Teacher adjustments always win. |
 | **Support** | Groups suggested from results ("6 students below 50 % on AN.2.2"), support sessions, follow-up assessment, before/after mastery. |
 | **Students** | Class rosters imported from Massar exports (Arabic headers supported). |
 | **Activity log** | Append-only, hash-chained, verifiable in one click. A signing key in Windows Credential Manager signs a checkpoint every day; codes written outside the PC (inspection report, paper cahier) are recorded as anchors. |
 | **Inspector Dossier** | One click exports a `.zip`: a printable report (coverage, cahier de textes, assessments, support groups, adjusted grades, AI grading, integrity page), the full signed log, students' answer files as evidence, and `verify.html`, which the inspector opens offline to get a green or red verdict. Students can be pseudonymized in the report. |
 | **From ExamForger v1** | One import brings over banks, questions (math and `[blanks]` converted, images), class lists, exams and results, with every grade exactly as in v1, from the ExamForger folder (never modified). |
 
-Status: version 0.9.0, ready for a pilot with a few teachers ([checklist](docs/08-pilot.md)). Open items: code signing of the installer and pilot feedback.
+Status: version 0.9.1, ready for a pilot with a few teachers ([checklist](docs/08-pilot.md)). Open items: code signing of the installer and pilot feedback.
 
 **User guides:** [Français](docs/guide/fr.md) · [العربية](docs/guide/ar.md) · [English](docs/guide/en.md)
 
@@ -46,12 +46,14 @@ Ollama is **not** needed: the AI engine (llama.cpp) is included in the installer
 
 1. On a PC with internet, download a model in GGUF format once, **Q4_K_M** version (with LM Studio, or on huggingface.co by searching the model name followed by "GGUF").
 2. Bring it to the teacher's PC (USB stick).
-3. **Settings → AI grading → Add a .gguf file…**, then **Test**.
+3. **Settings → AI grading → Add a .gguf file…**, then **Check quality** (8 reference answers, a few minutes).
 
 | PC | Tier | Examples | Size |
 |---|---|---|---|
-| 4 GB laptop | Light | Llama 3.2 1B, Gemma 3 1B, Qwen3 1.7B | ≈ 0.8–1.2 GB |
-| 8 GB or more | Standard | Gemma 3 4B, Qwen3 4B, Phi-4-mini | ≈ 2.5 GB |
+| 4 GB laptop | Light | **Gemma 4 E2B** (recommended) | 3.2 GB file, ≈ 1.5 GB in memory |
+| 8 GB or more | Standard | Gemma 4 E4B, Qwen3 4B | ≈ 2.5–5 GB |
+
+Measured on the reference laptop (Acer Extensa, i5-10210U, 4 GB): Gemma 4 E2B grades in ≈ 27 s per answer with κ 0.91 agreement with the teacher; Gemma 3 1B is faster (17 s) but grades poorly (κ 0.17) and is not recommended.
 
 Fairmark shows whether each model fits the PC's memory. If Ollama is already installed, **Find Ollama models** adds its models in one click.
 

@@ -6,6 +6,7 @@
     listModels,
     listRuns,
     modelForVersion,
+    modelQualities,
     reviewQueue,
     setRunState,
     startRun,
@@ -23,6 +24,7 @@
   import { aiWorker } from '#lib/ai-worker.svelte.ts';
   import { app } from '#lib/app-state.svelte.ts';
   import { t } from '#lib/prefs.svelte.ts';
+  import type { QualityResult } from '@fairmark/core/ai';
   import { errorMessage, toasts } from '#lib/toast.svelte.ts';
 
   let { exam }: { exam: ExamDetail } = $props();
@@ -36,6 +38,7 @@
   let review = $state<ReviewRow[]>([]);
   let comparisons = $state<Record<string, Comparison>>({});
   let comparing = $state(false);
+  let qualities = $state<Record<string, QualityResult>>({});
 
   $effect(() => {
     if (!exam.versions.some((v) => v.id === versionId)) versionId = exam.versions[0]?.id ?? '';
@@ -48,6 +51,7 @@
     void (async () => {
       const db = await app.db;
       models = await listModels(db);
+      qualities = await modelQualities(db);
       const preferred = await modelForVersion(db, vid);
       if (!models.some((m) => m.id === modelId)) modelId = preferred?.id ?? models[0]?.id ?? '';
       if (!models.some((m) => m.id === compareId) || compareId === modelId) compareId = models.find((m) => m.id !== modelId)?.id ?? '';
@@ -135,6 +139,13 @@
           {#each models as m (m.id)}<option value={m.id}>{m.name} · {t(`ai.tier.${m.tier}`)}</option>{/each}
         </select>
       </label>
+      {#if modelId && !qualities[modelId]}
+        <p class="small muted">{t('ai.warnUnchecked')} <a href="/settings">→</a></p>
+      {:else if modelId && qualities[modelId]?.verdict === 'poor'}
+        <p class="small bad" role="alert">{t('ai.warnPoor')}</p>
+      {:else if modelId && qualities[modelId]?.verdict === 'fair'}
+        <p class="small warn">{t('ai.warnFair')}</p>
+      {/if}
       <button class="btn primary" disabled={!modelId} onclick={start}><Sparkles size={15} /> {t('ai.grade')}</button>
     {/if}
     {#if models.length > 1 && runs.some((r) => r.purpose === 'grade' && r.done > 0)}
