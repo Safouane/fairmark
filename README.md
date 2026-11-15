@@ -20,8 +20,11 @@ Everything runs locally: no account, no cloud, no internet needed after installa
 | **Students** | Class rosters imported from Massar exports (Arabic headers supported). |
 | **Activity log** | Append-only, hash-chained, verifiable in one click. A signing key in Windows Credential Manager signs a checkpoint every day; codes written outside the PC (inspection report, paper cahier) are recorded as anchors. |
 | **Inspector Dossier** | One click exports a `.zip`: a printable report (coverage, cahier de textes, assessments, support groups, adjusted grades, AI grading, integrity page), the full signed log, students' answer files as evidence, and `verify.html`, which the inspector opens offline to get a green or red verdict. Students can be pseudonymized in the report. |
+| **From ExamForger v1** | One import brings over banks, questions (math and `[blanks]` converted, images), class lists, exams and results, with every grade exactly as in v1, from the ExamForger folder (never modified). |
 
-Still to come (see the [roadmap](docs/07-roadmap.md)): importing ExamForger v1 data and the release work (Phase 8).
+Status: version 0.9.0, ready for a pilot with a few teachers ([checklist](docs/08-pilot.md)). Open items: code signing of the installer and pilot feedback.
+
+**User guides:** [Français](docs/guide/fr.md) · [العربية](docs/guide/ar.md) · [English](docs/guide/en.md)
 
 ## Installing on a teacher's PC
 
@@ -85,6 +88,7 @@ The installer is written to `apps/teacher/src-tauri/target/release/bundle/nsis/`
 | `node tools/fetch-llama.mjs` | Fetch the pinned, checksum-verified llama.cpp runtime into `apps/teacher/src-tauri/resources/llama` (not stored in git) |
 | `node --experimental-strip-types tools/llm-eval/run.mts --url http://127.0.0.1:8080 --label <name>` | Measure how closely a model grades like the teacher on the golden set |
 | `pnpm --filter @fairmark/ui gen` | Regenerate `tokens.css` after editing `tokens.ts` |
+| `node tools/release.mjs` | After `pnpm tauri build`: gather the installer, a standalone `verify.html`, the guides and SHA256 checksums in `release/<version>/` |
 | `cd apps/teacher/src-tauri && cargo test` | Rust tests (database driver, spreadsheets, files, AI runtime) |
 
 AI grading in the browser preview: start a `llama-server` yourself and put `VITE_LLAMA_URL=http://127.0.0.1:8080` in `apps/teacher/.env.development.local`.
@@ -101,6 +105,7 @@ apps/teacher           SvelteKit SPA + Tauri 2 shell (src-tauri: SQLite driver, 
 apps/student-runtime   the exam page students open: one self-contained HTML file
 apps/dossier-verifier  verify.html, shipped inside every dossier: offline green/red check
 tools/llm-eval         golden set and runner for comparing AI models
+tools/v1-fixture       builds a real ExamForger v1 database with v1's own code, for the import tests
 tools/bench-v1         benchmark of ExamForger v1 (see the audit)
 docs/                  design documents (below)
 ```
@@ -116,7 +121,8 @@ docs/                  design documents (below)
 | [05 · Design system](docs/05-design-system.md) | Tokens, RTL, shell, interaction rules |
 | [06 · Brand](docs/06-brand.md) | Name, palette, typography |
 | [07 · Roadmap](docs/07-roadmap.md) | Phases 0–8 with exit criteria |
+| [08 · Release and pilot](docs/08-pilot.md) | Release build, clean-install and migration checklists, pilot plan |
 
 ## License
 
-Declared as GPL-3.0-only in the package metadata (`apps/teacher/src-tauri/Cargo.toml`). A `LICENSE` file still needs to be added before any public release.
+[GNU GPL v3](LICENSE), like ExamForger.

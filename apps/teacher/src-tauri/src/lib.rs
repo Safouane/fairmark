@@ -2,6 +2,7 @@ mod db;
 mod files;
 mod keystore;
 mod llm;
+mod v1;
 mod workbook;
 
 use tauri::Manager;
@@ -26,7 +27,9 @@ pub fn run() {
             llm::system_info,
             llm::import_model,
             keystore::teacher_key_get,
-            keystore::teacher_key_set
+            keystore::teacher_key_set,
+            v1::read_v1,
+            v1::read_v1_image
         ])
         .build(tauri::generate_context!())
         .expect("error while building Fairmark")

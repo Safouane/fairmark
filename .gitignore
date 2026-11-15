@@ -14,3 +14,5 @@ apps/teacher/src-tauri/resources/llama/*
 !apps/teacher/src-tauri/resources/llama/README.md
 # local dev overrides (e.g. VITE_LLAMA_URL for the AI preview)
 .env*.local
+# release folders built by tools/release.mjs
+release/

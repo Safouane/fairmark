@@ -37,3 +37,16 @@ export async function createBrowserDriver(): Promise<Driver> {
     },
   };
 }
+
+/** Preview only: opens a database file (bytes) read-only in memory, for the v1 import. */
+export async function openDatabaseBytes(bytes: Uint8Array): Promise<{ select: (sql: string) => Promise<Record<string, unknown>[]>; close: () => void }> {
+  const sqlite3 = await sqlite3InitModule();
+  const db = new sqlite3.oo1.DB(':memory:', 'c');
+  const p = sqlite3.wasm.allocFromTypedArray(bytes);
+  const rc = sqlite3.capi.sqlite3_deserialize(db.pointer!, 'main', p, bytes.length, bytes.length, sqlite3.capi.SQLITE_DESERIALIZE_FREEONCLOSE | sqlite3.capi.SQLITE_DESERIALIZE_READONLY);
+  if (rc !== 0) throw new Error(`Cannot open this file (${rc})`);
+  return {
+    select: async (sql) => db.exec({ sql, rowMode: 'object', returnValue: 'resultRows' }) as Record<string, unknown>[],
+    close: () => db.close(),
+  };
+}
