@@ -1,128 +1,144 @@
 # Fairmark
 
-*Fair grades. Clear evidence.*
+**Français** · [English](README.en.md) · [العربية](README.ar.md)
 
-Fairmark is an offline teaching and assessment app for schools without reliable internet. It is the rebuild of ExamForger. The teacher plans the year, builds exams from a question bank and hands them out as a single HTML file (USB stick or LocalSend). Students' answer files come back, closed questions are graded at once and open answers by a small AI model on the teacher's own PC. The cahier de textes, syllabus coverage, support groups and every grade change are recorded in a tamper-evident activity log, ready for an inspector.
+*Des notes justes. Des preuves claires.*
 
-Everything runs locally: no account, no cloud, no internet needed after installation. The interface is in French, Arabic (right to left) and English.
+Fairmark est une application d’enseignement et d’évaluation hors ligne, pour les établissements sans internet fiable. C’est la refonte d’ExamForger. L’enseignant planifie l’année, construit ses examens à partir d’une banque de questions et les distribue sous forme d’un seul fichier HTML (clé USB ou LocalSend). Les copies des élèves reviennent ; les questions fermées sont corrigées immédiatement, les réponses ouvertes par un petit modèle d’IA sur l’ordinateur de l’enseignant. Le cahier de textes, la couverture du programme, les groupes de soutien et chaque modification de note sont enregistrés dans un journal infalsifiable, prêt pour l’inspection.
 
-## What works today
+Tout fonctionne en local : pas de compte, pas de cloud, pas d’internet après l’installation. L’interface est en français, en arabe (de droite à gauche) et en anglais.
 
-| Area | What the teacher can do |
+## Ce qui fonctionne aujourd’hui
+
+| Domaine | Ce que l’enseignant peut faire |
 |---|---|
-| **Today** | See today's sessions and log each one in one click, with the lesson suggested from the progression. See sessions still to fill in, coverage per class, grading still waiting, and suggested support groups. |
-| **Planner** | Weekly timetable and school calendar (holidays), annual progression per class (auto-spread, copy from another class, Excel import), cahier de textes week by week, curriculum tree (subject → unit → lesson → objective). |
-| **Question bank** | 5,000+ questions stay fast: search, filters, rich editor with math (KaTeX), images, fill-in-the-blanks, objectives. |
-| **Exams** | Build an exam, publish an immutable version, export one self-contained `exam.html` per class (works offline in old browsers, ES2017), print a paper version. |
-| **Results** | Import answer files from a folder or USB stick, or let Fairmark watch LocalSend's download folder. Tampered, duplicate or unknown files are reported, never imported. Item analysis, objective mastery, grade adjustments with a required reason, Excel and Massar exports. |
-| **AI grading** | A local model grades open answers criterion by criterion, with evidence and feedback. Doubtful grades go to a review list. The teacher can swap models at any time: a 1B model on a 4 GB laptop, 4B or larger on a stronger PC, or any model already in Ollama. A second model can be compared before its grades are adopted. Teacher adjustments always win. |
-| **Support** | Groups suggested from results ("6 students below 50 % on AN.2.2"), support sessions, follow-up assessment, before/after mastery. |
-| **Students** | Class rosters imported from Massar exports (Arabic headers supported). |
-| **Activity log** | Append-only, hash-chained, verifiable in one click. A signing key in Windows Credential Manager signs a checkpoint every day; codes written outside the PC (inspection report, paper cahier) are recorded as anchors. |
-| **Inspector Dossier** | One click exports a `.zip`: a printable report (coverage, cahier de textes, assessments, support groups, adjusted grades, AI grading, integrity page), the full signed log, students' answer files as evidence, and `verify.html`, which the inspector opens offline to get a green or red verdict. Students can be pseudonymized in the report. |
-| **From ExamForger v1** | One import brings over banks, questions (math and `[blanks]` converted, images), class lists, exams and results, with every grade exactly as in v1, from the ExamForger folder (never modified). |
+| **Aujourd’hui** | Voir les séances du jour et renseigner chacune en un clic, avec la leçon proposée par la progression. Voir les séances à renseigner, la couverture par classe, les corrections en attente et les groupes de soutien suggérés. |
+| **Planification** | Emploi du temps et calendrier scolaire (vacances), progression annuelle par classe (répartition automatique, copie depuis une autre classe, import Excel), cahier de textes semaine par semaine, programme (matière → unité → leçon → objectif). |
+| **Banque de questions** | Plus de 5 000 questions restent fluides : recherche, filtres, éditeur avec formules (KaTeX), images, textes à trous, objectifs. |
+| **Examens** | Construire un examen, publier une version figée, exporter un fichier `exam.html` autonome par classe (fonctionne hors ligne sur d’anciens navigateurs, ES2017), imprimer une version papier. |
+| **Résultats** | Importer les copies depuis un dossier ou une clé USB, ou laisser Fairmark surveiller le dossier de réception de LocalSend. Les fichiers modifiés, en double ou inconnus sont signalés, jamais importés. Analyse des questions, maîtrise des objectifs, ajustement de note avec motif obligatoire, exports Excel et Massar. |
+| **Correction par IA** | Un modèle local corrige les réponses ouvertes critère par critère, avec extraits et commentaire. Les cas douteux vont dans une liste « à revoir ». L’enseignant peut changer de modèle à tout moment : 1B sur un portable de 4 Go, 4B ou plus sur un PC plus puissant, ou un modèle déjà présent dans Ollama. Un second modèle peut être comparé avant d’adopter ses notes. Les ajustements de l’enseignant priment toujours. |
+| **Soutien** | Groupes suggérés d’après les résultats (« 6 élèves sous 50 % sur AN.2.2 »), séances de soutien, évaluation de suivi, maîtrise avant/après. |
+| **Élèves** | Listes de classes importées depuis les exports Massar (en-têtes arabes reconnus). |
+| **Journal d’activité** | En ajout seul, chaîné par hachage, vérifiable en un clic. Une clé de signature, conservée dans le Gestionnaire d’identification Windows, signe un point de contrôle chaque jour ; les codes notés hors de l’ordinateur (rapport d’inspection, cahier papier) sont enregistrés comme ancrages. |
+| **Dossier d’inspection** | Un clic exporte un `.zip` : un rapport imprimable (couverture, cahier de textes, évaluations, soutien, notes ajustées, correction par IA, page d’intégrité), le journal complet signé, les copies des élèves comme preuves, et `verify.html`, que l’inspecteur ouvre hors ligne pour obtenir un verdict vert ou rouge. Les noms des élèves peuvent être remplacés par des codes dans le rapport. |
+| **Depuis ExamForger v1** | Un seul import reprend banques, questions (formules et `[blancs]` convertis, images), listes de classes, examens et résultats, avec chaque note identique à la v1, depuis le dossier ExamForger (jamais modifié). |
 
-Status: version 0.9.0, ready for a pilot with a few teachers ([checklist](docs/08-pilot.md)). Open items: code signing of the installer and pilot feedback.
+État : version 0.9.0, prête pour un pilote avec quelques enseignants ([liste de contrôle](docs/08-pilot.md)). Restent ouverts : la signature de code de l’installateur et les retours du pilote.
 
-**User guides:** [Français](docs/guide/fr.md) · [العربية](docs/guide/ar.md) · [English](docs/guide/en.md)
+**Guides de l’enseignant :** [Français](docs/guide/fr.md) · [العربية](docs/guide/ar.md) · [English](docs/guide/en.md)
 
-## Installing on a teacher's PC
+## Installer sur le PC d’un enseignant
 
-Fairmark is a Windows desktop app distributed as an **installer** (`Fairmark_<version>_x64-setup.exe`, NSIS):
+Fairmark est une application de bureau Windows distribuée sous forme d’**installateur** (`Fairmark_<version>_x64-setup.exe`, NSIS) :
 
-- per-user install: **no administrator rights** needed;
-- works offline: the WebView2 runtime installer is embedded for PCs that don't have it;
-- data is stored in `%APPDATA%\app.fairmark.teacher\` (database, daily backups, AI models), so reinstalling or updating keeps it.
+- installation par utilisateur : **aucun droit administrateur** nécessaire ;
+- fonctionne hors ligne : l’installateur de WebView2 est inclus pour les PC qui ne l’ont pas ;
+- les données sont dans `%APPDATA%\app.fairmark.teacher\` (base, sauvegardes quotidiennes, modèles d’IA) : réinstaller ou mettre à jour les conserve.
 
-To move Fairmark to another PC, copy the installer, run it, then copy the `%APPDATA%\app.fairmark.teacher\` folder from the old PC if you want to keep your data.
+Pour passer à un autre PC : copiez l’installateur, lancez-le, puis copiez le dossier `%APPDATA%\app.fairmark.teacher\` de l’ancien PC si vous voulez garder vos données.
 
-The installer is not code-signed yet, so Windows SmartScreen may warn the first time: choose *More info → Run anyway*.
+L’installateur n’est pas encore signé : Windows SmartScreen peut avertir la première fois. Choisissez *Informations complémentaires → Exécuter quand même*.
 
-### AI model (optional)
+### Modèle d’IA (facultatif)
 
-Models are not bundled. In **Settings → AI grading**, add a `.gguf` file (for example from a USB stick) or pick a model already installed in Ollama. The app shows whether each model fits the PC's memory. Suggested starting points: a 1–2B instruct model (Q4_K_M) for 4 GB laptops, a 3–4B model for 8 GB and more.
+Ollama n’est **pas** nécessaire : le moteur d’IA (llama.cpp) est inclus dans l’installateur. Il suffit d’un fichier de modèle `.gguf`, que Fairmark ne télécharge pas (il ne se connecte jamais à internet) :
 
-## Trying it on your own PC
+1. Sur un PC connecté, téléchargez une fois un modèle au format GGUF, version **Q4_K_M** (avec LM Studio, ou sur huggingface.co en cherchant le nom du modèle suivi de « GGUF »).
+2. Apportez-le sur le PC de l’enseignant (clé USB).
+3. **Paramètres → Correction par IA → Ajouter un fichier .gguf…**, puis **Tester**.
 
-**1. Browser preview (fastest, no Rust needed)**
+| PC | Catégorie | Exemples | Taille |
+|---|---|---|---|
+| Portable de 4 Go | Léger | Llama 3.2 1B, Gemma 3 1B, Qwen3 1.7B | ≈ 0,8–1,2 Go |
+| 8 Go ou plus | Standard | Gemma 3 4B, Qwen3 4B, Phi-4-mini | ≈ 2,5 Go |
+
+Fairmark indique si chaque modèle tient dans la mémoire du PC. Si Ollama est déjà installé, **Chercher les modèles Ollama** ajoute ses modèles en un clic.
+
+## L’essayer sur votre propre PC
+
+**1. Aperçu dans le navigateur (le plus rapide, sans Rust)**
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-Open http://localhost:5173. The preview runs SQLite in memory with demo data (5,000 questions, a curriculum, a class with a timetable and a term of lessons). Data resets on every reload.
+Ouvrez http://localhost:5173. L’aperçu utilise SQLite en mémoire avec des données de démonstration (5 000 questions, un programme, une classe avec emploi du temps et un trimestre de séances). Les données sont effacées à chaque rechargement.
 
-**2. Desktop app in development mode**
+**2. Application de bureau en mode développement**
 
 ```bash
 node tools/fetch-llama.mjs
 pnpm tauri dev
 ```
 
-This opens the real desktop window with the real database in `%APPDATA%\app.fairmark.teacher\`.
+Ouvre la vraie fenêtre de bureau avec la vraie base dans `%APPDATA%\app.fairmark.teacher\`.
 
-**3. Build the installer**
+**3. Construire l’installateur**
 
 ```bash
 node tools/fetch-llama.mjs
 pnpm tauri build
 ```
 
-The installer is written to `apps/teacher/src-tauri/target/release/bundle/nsis/`. Run it like any setup program.
+L’installateur est écrit dans `apps/teacher/src-tauri/target/release/bundle/nsis/`. Lancez-le comme n’importe quel programme d’installation.
 
-### Requirements for building
+### Prérequis pour construire
 
-- Node 22.13+ (24 recommended) and pnpm 12 (`corepack enable`)
-- Rust stable with the MSVC toolchain, plus the Windows SDK (Visual Studio Build Tools)
-- WebView2 (already on Windows 10/11)
+- Node 22.13+ (24 recommandé) et pnpm 12 (`corepack enable`)
+- Rust stable avec la chaîne MSVC, et le SDK Windows (Visual Studio Build Tools)
+- WebView2 (déjà présent sur Windows 10/11)
 
-## Development
+## Développement
 
-| Command | What it does |
+| Commande | Rôle |
 |---|---|
-| `pnpm test` | All unit tests (grading, log, planning, database, AI scoring, contrast checks) |
-| `pnpm typecheck` | Type-check every package and the Svelte app |
-| `pnpm dev` | Browser preview with demo data (see above) |
-| `pnpm tauri dev` / `pnpm tauri build` | Desktop app / Windows installer |
-| `node tools/fetch-llama.mjs` | Fetch the pinned, checksum-verified llama.cpp runtime into `apps/teacher/src-tauri/resources/llama` (not stored in git) |
-| `node --experimental-strip-types tools/llm-eval/run.mts --url http://127.0.0.1:8080 --label <name>` | Measure how closely a model grades like the teacher on the golden set |
-| `pnpm --filter @fairmark/ui gen` | Regenerate `tokens.css` after editing `tokens.ts` |
-| `node tools/release.mjs` | After `pnpm tauri build`: gather the installer, a standalone `verify.html`, the guides and SHA256 checksums in `release/<version>/` |
-| `cd apps/teacher/src-tauri && cargo test` | Rust tests (database driver, spreadsheets, files, AI runtime) |
+| `pnpm test` | Tous les tests unitaires (correction, journal, planification, base, scoring IA, contrastes) |
+| `pnpm typecheck` | Vérification des types de chaque paquet et de l’application Svelte |
+| `pnpm dev` | Aperçu navigateur avec données de démonstration (voir plus haut) |
+| `pnpm tauri dev` / `pnpm tauri build` | Application de bureau / installateur Windows |
+| `node tools/fetch-llama.mjs` | Récupère le moteur llama.cpp épinglé, vérifié par somme de contrôle, dans `apps/teacher/src-tauri/resources/llama` (hors git) |
+| `node --experimental-strip-types tools/llm-eval/run.mts --url http://127.0.0.1:8080 --label <nom>` | Mesure à quel point un modèle corrige comme l’enseignant sur le jeu de référence |
+| `pnpm --filter @fairmark/ui gen` | Régénère `tokens.css` après modification de `tokens.ts` |
+| `node tools/release.mjs` | Après `pnpm tauri build` : rassemble l’installateur, un `verify.html` autonome, les guides et les sommes SHA-256 dans `release/<version>/` |
+| `cd apps/teacher/src-tauri && cargo test` | Tests Rust (base, tableurs, fichiers, moteur d’IA, import v1) |
 
-AI grading in the browser preview: start a `llama-server` yourself and put `VITE_LLAMA_URL=http://127.0.0.1:8080` in `apps/teacher/.env.development.local`.
+Correction par IA dans l’aperçu navigateur : lancez vous-même un `llama-server` et mettez `VITE_LLAMA_URL=http://127.0.0.1:8080` dans `apps/teacher/.env.development.local`.
 
-### Layout
+### Organisation du code
 
 ```
-packages/core          pure TypeScript: schemas, grading engine, AI prompts and scoring,
-                       hash-chained log, planning and coverage, analytics, i18n (fr/ar/en)
-packages/db            SQLite schema, migrations, repositories (tested on node:sqlite)
-packages/ui            design tokens (light/dark, AA-checked), base styles, fonts
-apps/teacher           SvelteKit SPA + Tauri 2 shell (src-tauri: SQLite driver, files,
-                       spreadsheets, llama-server sidecar)
-apps/student-runtime   the exam page students open: one self-contained HTML file
-apps/dossier-verifier  verify.html, shipped inside every dossier: offline green/red check
-tools/llm-eval         golden set and runner for comparing AI models
-tools/v1-fixture       builds a real ExamForger v1 database with v1's own code, for the import tests
-tools/bench-v1         benchmark of ExamForger v1 (see the audit)
-docs/                  design documents (below)
+packages/core          TypeScript pur : schémas, moteur de correction, prompts et scoring IA,
+                       journal chaîné, planification et couverture, analyses, i18n (fr/ar/en),
+                       dossier d'inspection, conversion ExamForger v1
+packages/db            schéma SQLite, migrations, dépôts (testés sur node:sqlite)
+packages/ui            jetons de design (clair/sombre, contrastes AA vérifiés), styles, polices
+apps/teacher           SPA SvelteKit + coque Tauri 2 (src-tauri : pilote SQLite, fichiers,
+                       tableurs, moteur llama-server, clé de signature, lecture v1)
+apps/student-runtime   la page d'examen des élèves : un seul fichier HTML autonome
+apps/dossier-verifier  verify.html, joint à chaque dossier : vérification hors ligne vert/rouge
+tools/llm-eval         jeu de référence et outil de comparaison des modèles d'IA
+tools/v1-fixture       construit une vraie base ExamForger v1 avec le code de la v1, pour les tests d'import
+tools/bench-v1         mesures de performance d'ExamForger v1 (voir l'audit)
+docs/                  documents de conception (ci-dessous)
 ```
 
 ## Documentation
 
-| Doc | Contents |
+Les documents de conception sont en anglais.
+
+| Document | Contenu |
 |---|---|
-| [01 · Audit](docs/01-audit.md) | ExamForger v1 findings and measured performance at 5k questions / 500 students |
-| [02 · Architecture](docs/02-architecture.md) | Stack, data model, file formats, AI grading pipeline and model library |
-| [03 · Traceability](docs/03-traceability.md) | Activity log, hash chain, anchors, Inspector Dossier, event catalogue |
-| [04 · Features](docs/04-features.md) | Prioritized feature list |
-| [05 · Design system](docs/05-design-system.md) | Tokens, RTL, shell, interaction rules |
-| [06 · Brand](docs/06-brand.md) | Name, palette, typography |
-| [07 · Roadmap](docs/07-roadmap.md) | Phases 0–8 with exit criteria |
-| [08 · Release and pilot](docs/08-pilot.md) | Release build, clean-install and migration checklists, pilot plan |
+| [01 · Audit](docs/01-audit.md) | Constats sur ExamForger v1 et performances mesurées à 5 000 questions / 500 élèves |
+| [02 · Architecture](docs/02-architecture.md) | Pile technique, modèle de données, formats de fichiers, chaîne de correction IA et bibliothèque de modèles |
+| [03 · Traçabilité](docs/03-traceability.md) | Journal d’activité, chaîne de hachage, ancrages, dossier d’inspection, catalogue des événements |
+| [04 · Fonctionnalités](docs/04-features.md) | Liste priorisée des fonctionnalités |
+| [05 · Design](docs/05-design-system.md) | Jetons, RTL, structure de l’écran, règles d’interaction |
+| [06 · Marque](docs/06-brand.md) | Nom, palette, typographie |
+| [07 · Feuille de route](docs/07-roadmap.md) | Phases 0 à 8 et critères de sortie |
+| [08 · Publication et pilote](docs/08-pilot.md) | Construction, listes de contrôle d’installation et de migration, plan du pilote |
 
-## License
+## Licence
 
-[GNU GPL v3](LICENSE), like ExamForger.
+[GNU GPL v3](LICENSE), comme ExamForger.
