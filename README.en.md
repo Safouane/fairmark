@@ -24,7 +24,7 @@ Everything runs locally: no account, no cloud, no internet needed after installa
 | **Inspector Dossier** | One click exports a `.zip`: a printable report (coverage, cahier de textes, assessments, support groups, adjusted grades, AI grading, integrity page), the full signed log, students' answer files as evidence, and `verify.html`, which the inspector opens offline to get a green or red verdict. Students can be pseudonymized in the report. |
 | **From ExamForger v1** | One import brings over banks, questions (math and `[blanks]` converted, images), class lists, exams and results, with every grade exactly as in v1, from the ExamForger folder (never modified). |
 
-Status: version 0.9.1, ready for a pilot with a few teachers ([checklist](docs/08-pilot.md)). Open items: code signing of the installer and pilot feedback.
+Status: version 0.9.2, ready for a pilot with a few teachers ([checklist](docs/08-pilot.md)). Open items: code signing of the installer and pilot feedback.
 
 **User guides:** [Français](docs/guide/fr.md) · [العربية](docs/guide/ar.md) · [English](docs/guide/en.md)
 
