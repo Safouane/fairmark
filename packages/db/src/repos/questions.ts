@@ -68,15 +68,45 @@ function whereClause(f: QuestionFilter): { sql: string; params: SqlValue[] } {
   return { sql: parts.join(' AND '), params };
 }
 
-/** Newest first, keyset-paginated on the time-sortable id (no OFFSET scans). */
-export async function listQuestions(db: Store, filter: QuestionFilter = {}, opts: { after?: string | null; limit?: number } = {}): Promise<Page<QuestionListItem>> {
+export type QuestionSortKey = 'recent' | 'text' | 'type' | 'difficulty' | 'points' | 'bank' | 'updated';
+export interface QuestionSort {
+  key: QuestionSortKey;
+  dir: 'asc' | 'desc';
+}
+
+/** SQL expression per sortable column (ties broken by id, so pages never overlap). */
+const SORT_EXPR: Record<QuestionSortKey, string> = {
+  recent: 'q.id',
+  text: 'q.stem_text COLLATE NOCASE',
+  type: 'q.type',
+  difficulty: "CASE q.difficulty WHEN 'EASY' THEN 0 WHEN 'MEDIUM' THEN 1 ELSE 2 END",
+  points: 'q.points',
+  bank: 'b.name COLLATE NOCASE',
+  updated: 'q.updated_at',
+};
+
+/**
+ * Newest first by default, or sorted by any column. Keyset-paginated (no OFFSET scans): the
+ * cursor is the last row's (sort value, id), so a 5,000-question bank pages in constant time.
+ */
+export async function listQuestions(db: Store, filter: QuestionFilter = {}, opts: { after?: string | null; limit?: number; sort?: QuestionSort } = {}): Promise<Page<QuestionListItem>> {
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
+  const sortKey: QuestionSortKey = opts.sort && opts.sort.key in SORT_EXPR ? opts.sort.key : 'recent';
+  const dir = opts.sort ? (opts.sort.dir === 'asc' ? 'ASC' : 'DESC') : 'DESC';
+  const expr = SORT_EXPR[sortKey];
   const w = whereClause(filter);
-  const params = [...w.params];
+  const params: SqlValue[] = [...w.params];
   let cursor = '';
   if (opts.after) {
-    cursor = ' AND q.id < ?';
-    params.push(opts.after);
+    const op = dir === 'ASC' ? '>' : '<';
+    if (sortKey === 'recent') {
+      cursor = ` AND q.id ${op} ?`;
+      params.push(opts.after);
+    } else {
+      const [v, id] = JSON.parse(opts.after) as [SqlValue, string];
+      cursor = ` AND (${expr}, q.id) ${op} (?, ?)`;
+      params.push(v, id);
+    }
   }
   params.push(limit + 1);
   const rows = await db.select<{
@@ -89,11 +119,13 @@ export async function listQuestions(db: Store, filter: QuestionFilter = {}, opts
     stem: string;
     revision: number;
     updated_at: string;
+    sort_value: SqlValue;
   }>(
-    `SELECT q.id, q.bank_id, b.name AS bank_name, q.type, q.difficulty, q.points, substr(q.stem_text, 1, 240) AS stem, q.revision, q.updated_at
+    `SELECT q.id, q.bank_id, b.name AS bank_name, q.type, q.difficulty, q.points, substr(q.stem_text, 1, 240) AS stem, q.revision, q.updated_at,
+            ${expr} AS sort_value
        FROM questions q JOIN banks b ON b.id = q.bank_id
       WHERE ${w.sql}${cursor}
-      ORDER BY q.id DESC
+      ORDER BY ${expr} ${dir}, q.id ${dir}
       LIMIT ?`,
     params,
   );
@@ -108,7 +140,9 @@ export async function listQuestions(db: Store, filter: QuestionFilter = {}, opts
     revision: Number(r.revision),
     updatedAt: r.updated_at,
   }));
-  return { items, next: rows.length > limit ? items.at(-1)!.id : null };
+  const last = rows[limit - 1];
+  const next = rows.length > limit && last ? (sortKey === 'recent' ? last.id : JSON.stringify([last.sort_value, last.id])) : null;
+  return { items, next };
 }
 
 export async function countQuestions(db: Store, filter: QuestionFilter = {}): Promise<number> {

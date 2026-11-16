@@ -7,6 +7,10 @@
   import { t } from '#lib/prefs.svelte.ts';
   import { errorMessage, toasts } from '#lib/toast.svelte.ts';
   import { pickWorkbook, sampleWorkbook } from '#lib/platform/workbook.ts';
+  import SortButton from '#lib/components/SortButton.svelte';
+  import { TableSort } from '#lib/sort.svelte.ts';
+
+  const sort = new TableSort<'order' | 'code' | 'last' | 'first'>('students');
 
   const schoolYear = schoolYearOf(new Date());
   let classes = $state<ClassSummary[]>([]);
@@ -152,10 +156,15 @@
           <table>
             <caption class="visually-hidden">{selected.name}</caption>
             <thead>
-              <tr><th scope="col">{t('students.order')}</th><th scope="col">{t('students.code')}</th><th scope="col">{t('students.last')}</th><th scope="col">{t('students.first')}</th></tr>
+              <tr>
+                <th scope="col" aria-sort={sort.aria('order')}><SortButton {sort} key="order">{t('students.order')}</SortButton></th>
+                <th scope="col" aria-sort={sort.aria('code')}><SortButton {sort} key="code">{t('students.code')}</SortButton></th>
+                <th scope="col" aria-sort={sort.aria('last')}><SortButton {sort} key="last">{t('students.last')}</SortButton></th>
+                <th scope="col" aria-sort={sort.aria('first')}><SortButton {sort} key="first">{t('students.first')}</SortButton></th>
+              </tr>
             </thead>
             <tbody>
-              {#each students as s (s.id)}
+              {#each sort.apply(students, { order: (x) => x.orderNumber, code: (x) => x.massarCode, last: (x) => x.lastName, first: (x) => x.firstName }) as s (s.id)}
                 <tr><td class="tabular">{s.orderNumber ?? '–'}</td><td class="code" dir="ltr">{s.massarCode ?? '–'}</td><td>{s.lastName}</td><td>{s.firstName}</td></tr>
               {/each}
             </tbody>

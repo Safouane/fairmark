@@ -12,6 +12,10 @@
   import { todayIso } from '#lib/planning.ts';
   import { prefs, t } from '#lib/prefs.svelte.ts';
   import { errorMessage, toasts } from '#lib/toast.svelte.ts';
+  import SortButton from '#lib/components/SortButton.svelte';
+  import { TableSort } from '#lib/sort.svelte.ts';
+
+  const anchorSort = new TableSort<'date' | 'kind' | 'code' | 'seq' | 'note'>('dossier.anchors');
 
   const today = todayIso();
   let classes = $state<ClassSummary[]>([]);
@@ -142,9 +146,17 @@
       </form>
       {#if anchors.length}
         <table>
-          <thead><tr><th>{t('log.date')}</th><th>{t('support.kind')}</th><th>{t('dossier.code')}</th><th>#</th><th>{t('session.note')}</th></tr></thead>
+          <thead>
+            <tr>
+              <th aria-sort={anchorSort.aria('date')}><SortButton sort={anchorSort} key="date">{t('log.date')}</SortButton></th>
+              <th aria-sort={anchorSort.aria('kind')}><SortButton sort={anchorSort} key="kind">{t('support.kind')}</SortButton></th>
+              <th aria-sort={anchorSort.aria('code')}><SortButton sort={anchorSort} key="code">{t('dossier.code')}</SortButton></th>
+              <th aria-sort={anchorSort.aria('seq')}><SortButton sort={anchorSort} key="seq">#</SortButton></th>
+              <th aria-sort={anchorSort.aria('note')}><SortButton sort={anchorSort} key="note">{t('session.note')}</SortButton></th>
+            </tr>
+          </thead>
           <tbody>
-            {#each anchors as a (a.seq)}
+            {#each anchorSort.apply(anchors, { date: (a) => a.at, kind: (a) => t(`dossier.anchor.${a.kind as 'checkpoint'}`), code: (a) => a.code, seq: (a) => a.targetSeq, note: (a) => a.note }) as a (a.seq)}
               <tr><td>{dateFmt.format(new Date(a.at))}</td><td>{t(`dossier.anchor.${a.kind as AnchorKind | 'checkpoint'}`)}</td><td><code dir="ltr">{a.code}</code></td><td class="tabular">{a.targetSeq}</td><td>{a.note ?? ''}</td></tr>
             {/each}
           </tbody>

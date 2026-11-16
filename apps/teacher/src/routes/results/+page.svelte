@@ -34,6 +34,9 @@
   import { errorMessage, toasts } from '#lib/toast.svelte.ts';
   import { canPickFolders, pickFolder, readFolder, readPickedFiles } from '#lib/platform/collect.ts';
   import { exportMassarSheet, exportResultsWorkbook } from '#lib/export/results-xlsx.ts';
+  import SortButton from '#lib/components/SortButton.svelte';
+  import SortSelect from '#lib/components/SortSelect.svelte';
+  import { TableSort } from '#lib/sort.svelte.ts';
 
   let exams = $state<ExamSummary[]>([]);
   let examId = $state<string | null>(page.url.searchParams.get('exam'));
@@ -163,6 +166,36 @@
     }
   }
 
+  // sorting (every column; remembered per table)
+  const rowSort = new TableSort<'order' | 'student' | 'class' | 'version' | 'mark' | 'points' | 'status' | 'duration' | 'focus'>('results.copies');
+  const sortedRows = $derived(
+    rowSort.apply(rows, {
+      order: (r) => r.students[0]?.orderNumber,
+      student: (r) => r.students.map((s) => `${s.lastName} ${s.firstName}`).join(' & '),
+      class: (r) => r.students[0]?.className,
+      version: (r) => r.versionN,
+      mark: (r) => r.on20,
+      points: (r) => r.points,
+      status: (r) => r.pending * 1000 + r.overridden,
+      duration: (r) => r.durationS,
+      focus: (r) => r.focusLost,
+    }),
+  );
+  const itemSort = new TableSort<'pos' | 'type' | 'difficulty' | 'discrimination' | 'answered' | 'flags'>('results.items');
+  const sortedItems = $derived(
+    itemSort.apply(items, {
+      pos: (i) => i.pos,
+      type: (i) => t(`type.${i.type as 'MCQ_SINGLE'}`),
+      difficulty: (i) => (i.scored ? i.difficulty : null),
+      discrimination: (i) => (i.scored ? i.discrimination : null),
+      answered: (i) => (i.scored ? i.answeredRate : null),
+      flags: (i) => i.flags.length,
+    }),
+  );
+  const masterySort = new TableSort<'objective' | 'mastery'>('results.mastery');
+  const sortedMastery = $derived(masterySort.apply(mastery, { objective: (m) => objectiveNames[m.objectiveId] ?? m.objectiveId, mastery: (m) => m.mean }));
+  const missingSort = new TableSort<'order' | 'name'>('results.missing');
+
   const received = $derived(checklist.filter((c) => c.submissionId).length);
   const missing = $derived(checklist.filter((c) => !c.submissionId));
   const dur = (s: number) => `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')}`;
@@ -253,12 +286,19 @@
               <table>
                 <thead>
                   <tr>
-                    <th>{t('students.order')}</th><th>{t('results.student')}</th><th>{t('top.class')}</th><th>v</th>
-                    <th class="num">{t('results.mark')}</th><th class="num">{t('results.points')}</th><th>{t('results.status')}</th><th class="num">{t('results.duration')}</th><th class="num" title={t('results.focusHint')}>{t('results.focus')}</th>
+                    <th aria-sort={rowSort.aria('order')}><SortButton sort={rowSort} key="order">{t('students.order')}</SortButton></th>
+                    <th aria-sort={rowSort.aria('student')}><SortButton sort={rowSort} key="student">{t('results.student')}</SortButton></th>
+                    <th aria-sort={rowSort.aria('class')}><SortButton sort={rowSort} key="class">{t('top.class')}</SortButton></th>
+                    <th aria-sort={rowSort.aria('version')}><SortButton sort={rowSort} key="version">v</SortButton></th>
+                    <th class="num" aria-sort={rowSort.aria('mark')}><SortButton sort={rowSort} key="mark" align="end">{t('results.mark')}</SortButton></th>
+                    <th class="num" aria-sort={rowSort.aria('points')}><SortButton sort={rowSort} key="points" align="end">{t('results.points')}</SortButton></th>
+                    <th aria-sort={rowSort.aria('status')}><SortButton sort={rowSort} key="status">{t('results.status')}</SortButton></th>
+                    <th class="num" aria-sort={rowSort.aria('duration')}><SortButton sort={rowSort} key="duration" align="end">{t('results.duration')}</SortButton></th>
+                    <th class="num" title={t('results.focusHint')} aria-sort={rowSort.aria('focus')}><SortButton sort={rowSort} key="focus" align="end">{t('results.focus')}</SortButton></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {#each rows as r (r.submissionId)}
+                  {#each sortedRows as r (r.submissionId)}
                     <tr onclick={() => goto(`/results/${r.submissionId}`)} class="clickable">
                       <td class="tabular">{r.students.map((s) => s.orderNumber ?? '–').join(' & ')}</td>
                       <td><a href="/results/{r.submissionId}">{r.students.map((s) => `${s.lastName} ${s.firstName}`).join(' & ')}</a></td>
@@ -312,10 +352,17 @@
               <div class="table-wrap">
                 <table>
                   <thead>
-                    <tr><th>#</th><th>{t('editor.type')}</th><th class="num" title={t('results.difficultyHint')}>{t('results.difficulty')}</th><th class="num" title={t('results.discriminationHint')}>{t('results.discrimination')}</th><th class="num">{t('results.answered')}</th><th>{t('results.flags')}</th></tr>
+                    <tr>
+                      <th aria-sort={itemSort.aria('pos')}><SortButton sort={itemSort} key="pos">#</SortButton></th>
+                      <th aria-sort={itemSort.aria('type')}><SortButton sort={itemSort} key="type">{t('editor.type')}</SortButton></th>
+                      <th class="num" title={t('results.difficultyHint')} aria-sort={itemSort.aria('difficulty')}><SortButton sort={itemSort} key="difficulty" align="end">{t('results.difficulty')}</SortButton></th>
+                      <th class="num" title={t('results.discriminationHint')} aria-sort={itemSort.aria('discrimination')}><SortButton sort={itemSort} key="discrimination" align="end">{t('results.discrimination')}</SortButton></th>
+                      <th class="num" aria-sort={itemSort.aria('answered')}><SortButton sort={itemSort} key="answered" align="end">{t('results.answered')}</SortButton></th>
+                      <th aria-sort={itemSort.aria('flags')}><SortButton sort={itemSort} key="flags">{t('results.flags')}</SortButton></th>
+                    </tr>
                   </thead>
                   <tbody>
-                    {#each items as it (it.pos)}
+                    {#each sortedItems as it (it.pos)}
                       <tr>
                         <td class="tabular">{it.pos}</td>
                         <td>{t(`type.${it.type as 'MCQ_SINGLE'}`)}</td>
@@ -335,9 +382,12 @@
               </div>
 
               {#if mastery.length}
-                <h3>{t('results.mastery')}</h3>
+                <div class="list-head">
+                  <h3>{t('results.mastery')}</h3>
+                  <SortSelect sort={masterySort} options={[{ key: 'objective', label: t('sort.col.objective') }, { key: 'mastery', label: t('results.mastery') }]} />
+                </div>
                 <ul class="mastery">
-                  {#each mastery as m (m.objectiveId)}
+                  {#each sortedMastery as m (m.objectiveId)}
                     <li>
                       <span class="obj">{objectiveNames[m.objectiveId] ?? m.objectiveId}</span>
                       <span class="meter"><span style:width="{m.mean * 100}%" class:low={m.mean < 0.5}></span></span>
@@ -363,8 +413,11 @@
             <p class="count tabular"><strong>{received}</strong> / {checklist.length} {t('results.received')}</p>
             <div class="progress"><span style:width="{(received / checklist.length) * 100}%"></span></div>
             {#if missing.length}
-              <h3>{t('results.missing')}</h3>
-              <ul class="missing">{#each missing as m (m.studentId)}<li><span class="tabular">{m.orderNumber ?? '–'}</span> {m.lastName} {m.firstName}</li>{/each}</ul>
+              <div class="list-head">
+                <h3>{t('results.missing')}</h3>
+                <SortSelect sort={missingSort} options={[{ key: 'order', label: t('students.order') }, { key: 'name', label: t('results.student') }]} />
+              </div>
+              <ul class="missing">{#each missingSort.apply(missing, { order: (m) => m.orderNumber, name: (m) => `${m.lastName} ${m.firstName}` }) as m (m.studentId)}<li><span class="tabular">{m.orderNumber ?? '–'}</span> {m.lastName} {m.firstName}</li>{/each}</ul>
             {/if}
           {/if}
           {#if inbox.lastScan}<p class="hint">{t('results.lastScan', { time: timeFmt.format(inbox.lastScan) })}</p>{/if}
@@ -723,5 +776,12 @@
     .kpis {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+  }
+  .list-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    flex-wrap: wrap;
   }
 </style>

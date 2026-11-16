@@ -7,6 +7,11 @@
   import { todayIso } from '#lib/planning.ts';
   import { prefs, t } from '#lib/prefs.svelte.ts';
   import { errorMessage, toasts } from '#lib/toast.svelte.ts';
+  import SortButton from '#lib/components/SortButton.svelte';
+  import { TableSort } from '#lib/sort.svelte.ts';
+
+  const objSort = new TableSort<'objective' | 'before' | 'after'>('support.detail.objectives');
+  const stuSort = new TableSort<'student' | 'before' | 'after'>('support.detail.students');
 
   const id = $derived(page.params.id!);
   let g = $state<InterventionDetail | null>(null);
@@ -74,9 +79,9 @@
         <p class="small muted">{t('support.masteryHint')}</p>
         {#if g.mastery.byObjective.length > 1}
           <table>
-            <thead><tr><th>{t('support.objectives')}</th><th class="num">{t('support.before')}</th><th class="num">{t('support.after')}</th></tr></thead>
+            <thead><tr><th aria-sort={objSort.aria('objective')}><SortButton sort={objSort} key="objective">{t('support.objectives')}</SortButton></th><th class="num" aria-sort={objSort.aria('before')}><SortButton sort={objSort} key="before" align="end">{t('support.before')}</SortButton></th><th class="num" aria-sort={objSort.aria('after')}><SortButton sort={objSort} key="after" align="end">{t('support.after')}</SortButton></th></tr></thead>
             <tbody>
-              {#each g.mastery.byObjective as o (o.objectiveId)}<tr><td dir="auto">{objectiveName(o.objectiveId)}</td><td class="num tabular">{pct(o.before.mean)}</td><td class="num tabular">{pct(o.after.mean)}</td></tr>{/each}
+              {#each objSort.apply(g.mastery.byObjective, { objective: (o) => objectiveName(o.objectiveId), before: (o) => o.before.mean, after: (o) => o.after.mean }) as o (o.objectiveId)}<tr><td dir="auto">{objectiveName(o.objectiveId)}</td><td class="num tabular">{pct(o.before.mean)}</td><td class="num tabular">{pct(o.after.mean)}</td></tr>{/each}
             </tbody>
           </table>
         {/if}
@@ -92,9 +97,9 @@
       <section class="panel">
         <h2>{t('support.students')} ({g.studentList.length})</h2>
         <table>
-          <thead><tr><th>{t('results.student')}</th><th class="num">{t('support.before')}</th><th class="num">{t('support.after')}</th></tr></thead>
+          <thead><tr><th aria-sort={stuSort.aria('student')}><SortButton sort={stuSort} key="student">{t('results.student')}</SortButton></th><th class="num" aria-sort={stuSort.aria('before')}><SortButton sort={stuSort} key="before" align="end">{t('support.before')}</SortButton></th><th class="num" aria-sort={stuSort.aria('after')}><SortButton sort={stuSort} key="after" align="end">{t('support.after')}</SortButton></th></tr></thead>
           <tbody>
-            {#each g.studentList as s (s.id)}
+            {#each stuSort.apply(g.studentList, { student: (x) => x.name, before: (x) => g!.mastery.byStudent.find((m) => m.studentId === x.id)?.before, after: (x) => g!.mastery.byStudent.find((m) => m.studentId === x.id)?.after }) as s (s.id)}
               {@const m = g.mastery.byStudent.find((x) => x.studentId === s.id)}
               <tr><td>{s.name}</td><td class="num tabular">{pct(m?.before ?? null)}</td><td class="num tabular">{pct(m?.after ?? null)}</td></tr>
             {/each}

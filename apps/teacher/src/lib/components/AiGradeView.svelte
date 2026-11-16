@@ -3,6 +3,10 @@
   import type { SnapshotItem } from '@fairmark/core/schema';
   import Sparkles from '@lucide/svelte/icons/sparkles';
   import { t } from '#lib/prefs.svelte.ts';
+  import SortButton from '#lib/components/SortButton.svelte';
+  import { TableSort } from '#lib/sort.svelte.ts';
+
+  const sort = new TableSort<'criterion' | 'met' | 'points'>();
 
   let { ai, item }: { ai: AiDetail; item: SnapshotItem } = $props();
 
@@ -20,9 +24,15 @@
   </p>
   {#if ai.criteria.length}
     <table>
-      <thead><tr><th>{t('ai.criteria')}</th><th></th><th class="num">pts</th></tr></thead>
+      <thead>
+        <tr>
+          <th aria-sort={sort.aria('criterion')}><SortButton {sort} key="criterion">{t('ai.criteria')}</SortButton></th>
+          <th aria-sort={sort.aria('met')}><SortButton {sort} key="met">{t('sort.col.met')}</SortButton></th>
+          <th class="num" aria-sort={sort.aria('points')}><SortButton {sort} key="points" align="end">pts</SortButton></th>
+        </tr>
+      </thead>
       <tbody>
-        {#each ai.criteria as c (c.id)}
+        {#each sort.apply(ai.criteria, { criterion: (c) => description(c.id) || c.id, met: (c) => c.met, points: (c) => c.points }) as c (c.id)}
           <tr>
             <td>
               <span dir="auto">{description(c.id) || c.id}</span>

@@ -23,6 +23,11 @@
   import { pickWorkbook } from '#lib/platform/workbook.ts';
   import { prefs, t } from '#lib/prefs.svelte.ts';
   import { errorMessage, toasts } from '#lib/toast.svelte.ts';
+  import SortButton from '#lib/components/SortButton.svelte';
+  import { TableSort } from '#lib/sort.svelte.ts';
+
+  /** Sorting applies inside each unit, so units stay in curriculum order. */
+  const sort = new TableSort<'lesson' | 'week' | 'state'>('planner.progression');
 
   const today = todayIso();
   let classes = $state<ClassSummary[]>([]);
@@ -180,11 +185,21 @@
     {#if unmatched.length}<p class="small warn">{t('prog.unmatched', { list: unmatched.slice(0, 8).join(' · ') })}</p>{/if}
 
     <table>
-      <thead><tr><th>{t('curr.kind.lesson')}</th><th>{t('prog.week')}</th><th>{t('prog.state')}</th></tr></thead>
+      <thead>
+        <tr>
+          <th aria-sort={sort.aria('lesson')}><SortButton {sort} key="lesson">{t('curr.kind.lesson')}</SortButton></th>
+          <th aria-sort={sort.aria('week')}><SortButton {sort} key="week">{t('prog.week')}</SortButton></th>
+          <th aria-sort={sort.aria('state')}><SortButton {sort} key="state">{t('prog.state')}</SortButton></th>
+        </tr>
+      </thead>
       {#each units as u (u)}
         <tbody>
           <tr class="unit"><th colspan="3" dir="auto">{u}</th></tr>
-          {#each lessons.filter((l) => l.unitTitle === u) as l (l.nodeId)}
+          {#each sort.apply(lessons.filter((l) => l.unitTitle === u), {
+            lesson: (l) => `${l.code ?? ''} ${l.title}`.trim(),
+            week: (l) => weekOf(l),
+            state: (l) => (cov?.behindLessons.some((b) => b.nodeId === l.nodeId) ? 0 : cov?.next?.nodeId === l.nodeId ? 1 : 2),
+          }) as l (l.nodeId)}
             {@const w = weekOf(l)}
             {@const behind = cov?.behindLessons.some((b) => b.nodeId === l.nodeId)}
             <tr class:edited={l.nodeId in draft}>

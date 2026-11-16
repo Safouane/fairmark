@@ -220,3 +220,14 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Mixed-language content. In a French or English interface, each cell, list item, paragraph and
+ * text box takes the direction of its first letter: Arabic text (a student name, a question, a
+ * class) reads right to left, French or English left to right. Elements with an explicit `dir`
+ * (codes, hashes, paths) are left alone. The Arabic interface is already right to left.
+ */
+html:not([dir='rtl']) :where(td, th, li, dd, dt, p, h1, h2, h3, h4, label, summary, legend, caption, blockquote, q, option, select, textarea, .bidi, .rich-content > *, .ProseMirror > *):not([dir]),
+html:not([dir='rtl']) :where(input:not([type='number'], [type='date'], [type='time'], [type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'])):not([dir]) {
+  unicode-bidi: plaintext;
+}

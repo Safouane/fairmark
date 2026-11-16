@@ -25,6 +25,11 @@
   import { app } from '#lib/app-state.svelte.ts';
   import { t } from '#lib/prefs.svelte.ts';
   import type { QualityResult } from '@fairmark/core/ai';
+  import SortSelect from '#lib/components/SortSelect.svelte';
+  import { TableSort } from '#lib/sort.svelte.ts';
+
+  const reviewSort = new TableSort<'student' | 'question' | 'points' | 'confidence' | 'reason'>('ai.review');
+  const runSort = new TableSort<'date' | 'model' | 'purpose' | 'state' | 'done' | 'speed'>('ai.runs');
   import { errorMessage, toasts } from '#lib/toast.svelte.ts';
 
   let { exam }: { exam: ExamDetail } = $props();
@@ -179,10 +184,22 @@
   {/each}
 
   {#if review.length}
-    <h3>{t('ai.review')} ({review.length})</h3>
+    <div class="list-head">
+      <h3>{t('ai.review')} ({review.length})</h3>
+      <SortSelect
+        sort={reviewSort}
+        options={[
+          { key: 'student', label: t('results.student') },
+          { key: 'question', label: t('sort.col.question') },
+          { key: 'points', label: t('results.points') },
+          { key: 'confidence', label: t('sort.col.confidence') },
+          { key: 'reason', label: t('sort.col.reason') },
+        ]}
+      />
+    </div>
     <p class="muted small">{t('ai.reviewHint')}</p>
     <ul class="review">
-      {#each review as r (r.answerId)}
+      {#each reviewSort.apply(review, { student: (r) => r.students, question: (r) => r.pos, points: (r) => r.aiPoints, confidence: (r) => r.confidence, reason: (r) => (r.reason ? t(`ai.reason.${r.reason as 'unparseable'}`) : null) }) as r (r.answerId)}
         <li>
           <a href="/results/{r.submissionId}#q{r.pos}">
             <span class="who" dir="auto">{r.students || '—'}</span>
@@ -197,8 +214,19 @@
   {#if runs.length}
     <details>
       <summary>{t('ai.runs')} ({runs.length})</summary>
+      <SortSelect
+        sort={runSort}
+        options={[
+          { key: 'date', label: t('log.date') },
+          { key: 'model', label: t('ai.model') },
+          { key: 'purpose', label: t('support.kind') },
+          { key: 'state', label: t('results.status') },
+          { key: 'done', label: t('sort.col.graded') },
+          { key: 'speed', label: t('sort.col.speed') },
+        ]}
+      />
       <ul class="runs">
-        {#each runs as r (r.runId)}
+        {#each runSort.apply(runs, { date: (r) => r.createdAt, model: (r) => r.modelName, purpose: (r) => t(`ai.purpose.${r.purpose}`), state: (r) => t(`ai.state.${r.state}`), done: (r) => r.done, speed: (r) => r.avgMs }) as r (r.runId)}
           <li>
             <span dir="auto">{r.modelName}</span>
             <span class="muted small">{t(`ai.purpose.${r.purpose}`)} · {t(`ai.state.${r.state}`)}{r.adoptedAt ? ` · ${t('ai.adoptedOn')}` : ''} · {r.done}/{r.total}{r.avgMs ? ` · ${t('ai.speed', { s: Math.round(r.avgMs / 100) / 10 })}` : ''}</span>
@@ -277,6 +305,13 @@
     height: 100%;
     background: var(--primary);
     transition: width 0.4s;
+  }
+  .list-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    flex-wrap: wrap;
   }
   .review,
   .runs {

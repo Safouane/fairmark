@@ -6,6 +6,10 @@
   import { app } from '#lib/app-state.svelte.ts';
   import { prefs, t } from '#lib/prefs.svelte.ts';
   import { errorMessage, toasts } from '#lib/toast.svelte.ts';
+  import SortButton from '#lib/components/SortButton.svelte';
+  import { TableSort } from '#lib/sort.svelte.ts';
+
+  const sort = new TableSort<'title' | 'status' | 'questions' | 'points' | 'updated'>('exams');
 
   let exams = $state<ExamSummary[]>([]);
   let title = $state('');
@@ -59,8 +63,17 @@
   {#if exams.length === 0}
     <p class="muted">{t('exams.empty')}</p>
   {:else}
+    <div class="head-row" role="presentation">
+      <div class="cols">
+        <SortButton {sort} key="title">{t('support.title')}</SortButton>
+        <SortButton {sort} key="status">{t('results.status')}</SortButton>
+        <span class="split"><SortButton {sort} key="questions">{t('sort.col.questions')}</SortButton> · <SortButton {sort} key="points">{t('results.points')}</SortButton></span>
+        <SortButton {sort} key="updated">{t('sort.col.updated')}</SortButton>
+      </div>
+      <span class="spacer"></span>
+    </div>
     <ul class="list">
-      {#each exams as x (x.id)}
+      {#each sort.apply(exams, { title: (x) => x.title, status: (x) => (x.versions > 0 ? 1 : 0) * 1000 + x.versions, questions: (x) => x.itemCount, points: (x) => x.totalPoints, updated: (x) => x.updatedAt }) as x (x.id)}
         <li>
           <a class="row" href="/exams/{x.id}">
             <span class="title">{x.title}</span>
@@ -99,6 +112,29 @@
   .new input {
     flex: 1;
   }
+  .head-row {
+    display: flex;
+    align-items: center;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-bottom: calc(-1 * var(--space-2));
+  }
+  .head-row .cols {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 190px 150px 170px;
+    gap: var(--space-4);
+    padding: 0 var(--space-4);
+  }
+  .head-row .spacer {
+    width: 40px;
+  }
+  .split {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
   .list {
     list-style: none;
     margin: 0;
@@ -119,7 +155,7 @@
   .row {
     flex: 1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto 160px;
+    grid-template-columns: minmax(0, 1fr) 190px 150px 170px;
     align-items: center;
     gap: var(--space-4);
     padding: var(--space-3) var(--space-4);

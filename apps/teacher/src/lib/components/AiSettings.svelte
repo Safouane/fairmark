@@ -13,6 +13,12 @@
   import { errorMessage, toasts } from '#lib/toast.svelte.ts';
   import { importModelFile, ollamaModels, pickModelFile, systemInfo, type OllamaModel, type SystemInfo } from '#lib/platform/llm.ts';
   import { isTauri } from '@tauri-apps/api/core';
+  import SortSelect from '#lib/components/SortSelect.svelte';
+  import { TableSort } from '#lib/sort.svelte.ts';
+
+  const modelSort = new TableSort<'name' | 'tier' | 'size' | 'quality' | 'speed'>('ai.models');
+  const TIER_RANK = { light: 0, standard: 1, large: 2 } as const;
+  const QUALITY_RANK = { good: 0, fair: 1, poor: 2 } as const;
 
   let models = $state<AiModel[]>([]);
   let activeId = $state<string | null>(null);
@@ -128,8 +134,20 @@
       </dl>
     </div>
   {:else}
+    {#if models.length > 1}
+      <SortSelect
+        sort={modelSort}
+        options={[
+          { key: 'name', label: t('sort.col.name') },
+          { key: 'tier', label: t('sort.col.tier') },
+          { key: 'size', label: t('sort.col.size') },
+          { key: 'quality', label: t('sort.col.quality') },
+          { key: 'speed', label: t('sort.col.speed') },
+        ]}
+      />
+    {/if}
     <ul class="models">
-      {#each models as m (m.id)}
+      {#each modelSort.apply(models, { name: (m) => m.name, tier: (m) => TIER_RANK[m.tier], size: (m) => m.sizeBytes, quality: (m) => (qualities[m.id] ? QUALITY_RANK[qualities[m.id]!.verdict] : null), speed: (m) => qualities[m.id]?.avgS }) as m (m.id)}
         {@const fit = fitOf(m)}
         {@const ag = agreements[m.id]}
         {@const q = qualities[m.id]}

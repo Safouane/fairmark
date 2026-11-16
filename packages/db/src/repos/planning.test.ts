@@ -80,7 +80,9 @@ describe('sessions and coverage', () => {
     await addSlot(db, { classId: classA, weekday: 4, start: '14:30', end: '16:30' });
     await expect(addSlot(db, { classId: classB, weekday: 1, start: '09:00', end: '10:00' })).rejects.toMatchObject({ code: 'duplicate' });
 
-    // a slot added today generates sessions from this week's Monday on, not before
+    // a slot added on Saturday 14 November generates sessions from that week's Monday on, not before
+    // (creation date pinned: the test must not depend on the day it runs)
+    await db.write((tx) => tx.exec("UPDATE timetable_slots SET created_at = '2026-11-14T08:00:00.000Z'"));
     const created = await ensureSessions(db, '2026-09-01', '2026-11-20', '2026-11-14');
     expect(created).toBe(4); // Mon 9, Thu 12, Mon 16, Thu 19 November
     expect(await ensureSessions(db, '2026-09-01', '2026-11-20', '2026-11-14')).toBe(0);

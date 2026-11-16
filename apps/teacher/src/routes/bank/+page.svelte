@@ -29,6 +29,12 @@
   import { errorMessage, toasts } from '#lib/toast.svelte.ts';
   import VirtualList from '#lib/components/VirtualList.svelte';
   import QuestionPreview from '#lib/components/QuestionPreview.svelte';
+  import SortButton from '#lib/components/SortButton.svelte';
+  import { TableSort } from '#lib/sort.svelte.ts';
+
+  /** Sorted by the database (keyset pages), so even 5,000+ questions sort instantly. */
+  const sort = new TableSort<'text' | 'type' | 'difficulty' | 'points' | 'bank' | 'updated'>('bank');
+  const sortSpec = () => (sort.key ? { key: sort.key, dir: sort.dir } : undefined);
 
   const ROW = 68;
   const PAGE = 100;
@@ -58,7 +64,7 @@
     const gen = ++generation;
     loading = true;
     const f = $state.snapshot(filter);
-    const [pageData, count] = await Promise.all([listQuestions(db, f, { limit: PAGE }), countQuestions(db, f)]);
+    const [pageData, count] = await Promise.all([listQuestions(db, f, { limit: PAGE, sort: sortSpec() }), countQuestions(db, f)]);
     if (gen !== generation) return; // a newer query superseded this one
     items = pageData.items;
     next = pageData.next;
@@ -75,7 +81,7 @@
     loading = true;
     const db = await app.db;
     const gen = generation;
-    const p = await listQuestions(db, $state.snapshot(filter), { after: next, limit: PAGE });
+    const p = await listQuestions(db, $state.snapshot(filter), { after: next, limit: PAGE, sort: sortSpec() });
     if (gen === generation) {
       items = [...items, ...p.items];
       next = p.next;
@@ -113,6 +119,8 @@
   });
   $effect(() => {
     void filter;
+    void sort.key;
+    void sort.dir;
     void app.revision;
     void reload();
   });
@@ -191,7 +199,7 @@
         </button>
         {#each banks as b (b.id)}
           <button class:on={filter.bankId === b.id} onclick={() => (filter = { ...filter, bankId: b.id })}>
-            <span class="name">{b.name}</span>
+            <span class="name bidi">{b.name}</span>
             <span class="n tabular">{numberFmt.format(b.questionCount)}</span>
           </button>
         {/each}
@@ -226,6 +234,14 @@
         <Search size={16} aria-hidden="true" />
         <input type="search" placeholder={t('bank.search')} aria-label={t('bank.search')} value={searchInput} oninput={(e) => onSearch(e.currentTarget.value)} />
       </label>
+      <div class="sort-bar">
+        <SortButton {sort} key="text">{t('sort.col.text')}</SortButton>
+        <SortButton {sort} key="type">{t('editor.type')}</SortButton>
+        <SortButton {sort} key="difficulty">{t('editor.difficulty')}</SortButton>
+        <SortButton {sort} key="points">{t('results.points')}</SortButton>
+        <SortButton {sort} key="bank">{t('sort.col.bank')}</SortButton>
+        <SortButton {sort} key="updated">{t('sort.col.updated')}</SortButton>
+      </div>
       <div class="list">
         {#if banks.length === 0 && app.phase === 'ready'}
           <p class="empty">{t('bank.noBanks')}</p>
@@ -235,12 +251,12 @@
           <VirtualList bind:this={list} {items} rowHeight={ROW} key={(q) => q.id} {selectedIndex} onEndReached={loadMore} label={t('bank.title')}>
             {#snippet row(q, i)}
               <button class="item" class:selected={i === selectedIndex} onclick={() => select(i)} ondblclick={() => goto(`/bank/${q.id}`)} role="option" aria-selected={i === selectedIndex}>
-                <span class="snippet">{q.snippet}</span>
+                <span class="snippet bidi">{q.snippet}</span>
                 <span class="meta">
                   <span class="type">{t(`type.${q.type}`)}</span>
                   <span>{t(`diff.${q.difficulty}`)}</span>
                   <span class="tabular">{t('bank.points', { n: q.points })}</span>
-                  {#if !filter.bankId}<span class="bank-name">{q.bankName}</span>{/if}
+                  {#if !filter.bankId}<span class="bank-name bidi">{q.bankName}</span>{/if}
                 </span>
               </button>
             {/snippet}
@@ -387,6 +403,15 @@
     border-radius: var(--radius-md);
     background: var(--surface);
     overflow: hidden;
+  }
+  .sort-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    padding: var(--space-1) var(--space-4);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-muted);
   }
   .item {
     display: flex;

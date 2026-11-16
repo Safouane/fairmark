@@ -389,3 +389,8 @@ select.input[size] option {
     display: none;
   }
 }
+
+/* An Arabic question, option or answer in a French or English exam reads right to left. */
+html:not([dir='rtl']) :where(.stem p, .stem li, .option-text, .pair-left, .pair-right, textarea, input[type='text'], li, td, th):not([dir]) {
+  unicode-bidi: plaintext;
+}

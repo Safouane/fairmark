@@ -19,6 +19,12 @@
   import { app } from '#lib/app-state.svelte.ts';
   import { prefs, t } from '#lib/prefs.svelte.ts';
   import { errorMessage, toasts } from '#lib/toast.svelte.ts';
+  import SortButton from '#lib/components/SortButton.svelte';
+  import SortSelect from '#lib/components/SortSelect.svelte';
+  import { TableSort } from '#lib/sort.svelte.ts';
+
+  const sort = new TableSort<'title' | 'kind' | 'class' | 'students' | 'sessions' | 'status' | 'created'>('support.groups');
+  const suggestionSort = new TableSort<'objective' | 'students' | 'mean' | 'exam'>('support.suggestions');
 
   const KINDS: InterventionKind[] = ['remediation', 'support', 'enrichment'];
   let groups = $state<InterventionSummary[]>([]);
@@ -109,9 +115,20 @@
 
   {#if suggestions.length}
     <section class="panel">
-      <h2>{t('support.suggested')}</h2>
+      <div class="list-head">
+        <h2>{t('support.suggested')}</h2>
+        <SortSelect
+          sort={suggestionSort}
+          options={[
+            { key: 'objective', label: t('sort.col.objective') },
+            { key: 'students', label: t('support.students') },
+            { key: 'mean', label: t('sort.col.average') },
+            { key: 'exam', label: t('dossier.r.exam') },
+          ]}
+        />
+      </div>
       <ul class="suggestions">
-        {#each suggestions as s (s.objectiveId)}
+        {#each suggestionSort.apply(suggestions, { objective: (s) => s.objectiveCode ?? s.objectiveTitle, students: (s) => s.students.length, mean: (s) => s.mean, exam: (s) => s.examTitle }) as s (s.objectiveId)}
           <li>
             <div class="grow">
               <p>{t('support.suggestion', { n: s.students.length, pct: pct(0.5), objective: s.objectiveCode ?? s.objectiveTitle })}</p>
@@ -131,9 +148,19 @@
       <p class="muted">{t('support.empty')}</p>
     {:else}
       <table>
-        <thead><tr><th>{t('support.title')}</th><th>{t('support.kind')}</th><th>{t('top.class')}</th><th class="num">{t('support.students')}</th><th class="num">{t('support.sessions')}</th><th>{t('results.status')}</th><th>{t('support.created')}</th></tr></thead>
+        <thead>
+          <tr>
+            <th aria-sort={sort.aria('title')}><SortButton {sort} key="title">{t('support.title')}</SortButton></th>
+            <th aria-sort={sort.aria('kind')}><SortButton {sort} key="kind">{t('support.kind')}</SortButton></th>
+            <th aria-sort={sort.aria('class')}><SortButton {sort} key="class">{t('top.class')}</SortButton></th>
+            <th class="num" aria-sort={sort.aria('students')}><SortButton {sort} key="students" align="end">{t('support.students')}</SortButton></th>
+            <th class="num" aria-sort={sort.aria('sessions')}><SortButton {sort} key="sessions" align="end">{t('support.sessions')}</SortButton></th>
+            <th aria-sort={sort.aria('status')}><SortButton {sort} key="status">{t('results.status')}</SortButton></th>
+            <th aria-sort={sort.aria('created')}><SortButton {sort} key="created">{t('support.created')}</SortButton></th>
+          </tr>
+        </thead>
         <tbody>
-          {#each groups as g (g.id)}
+          {#each sort.apply(groups, { title: (g) => g.title, kind: (g) => t(`support.kind.${g.kind}`), class: (g) => g.className, students: (g) => g.students, sessions: (g) => g.sessions, status: (g) => t(`support.status.${g.status}`), created: (g) => g.createdAt }) as g (g.id)}
             <tr class="clickable" onclick={() => goto(`/support/${g.id}`)}>
               <td><a href="/support/{g.id}" dir="auto">{g.title}</a></td>
               <td>{t(`support.kind.${g.kind}`)}</td>
@@ -211,6 +238,13 @@
   }
   .checks.objectives {
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  }
+  .list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    flex-wrap: wrap;
   }
   .suggestions {
     list-style: none;
