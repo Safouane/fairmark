@@ -185,6 +185,8 @@ export async function publishExam(db: Store, id: string): Promise<ExamVersionSum
     const stored = await getQuestion(db, it.questionId);
     if (!stored) throw new RepoError('invalid', 'The exam contains a deleted question', 'err.examMissingQuestion');
     const q = stored.question;
+    // An imported question whose picture never arrived: students must not see "look at the figure" without it.
+    if (/<img\b[^>]*\bdata-missing=/i.test(q.stemHtml)) throw new RepoError('invalid', `Question ${it.position} still has a missing image`, 'err.examImageMissing');
     items.push({
       pos: it.position,
       questionId: q.id,

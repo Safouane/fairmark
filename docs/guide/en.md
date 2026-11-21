@@ -39,6 +39,18 @@ Fairmark runs entirely on your computer, with no internet and no account. This g
 - **Publish version** freezes the exam: files you hand out stay valid even if you edit questions later.
 - **Export for** a class produces a single `.html` file to copy to students' computers. **Print** gives a paper version.
 
+### Importing questions from a file (or an AI)
+
+**Bank → Import…** adds as many questions as you like at once, from a JSON file in the `fairmark-questions/1` format.
+
+1. **Copy the AI instructions**, paste them into ChatGPT, Claude or Gemini, then write your request after them ("20 questions on derivatives, final year, with a 55-minute exam"). Tick "Add my objectives" so the AI uses your codes.
+2. Paste the AI's answer into the box, or choose the `.json` file with its images (or a `.zip` holding everything).
+3. The preview shows each question as it will appear, formulas included. Questions with an error are unticked, with the reason; so are those already in your banks. Choose the bank, and optionally a draft exam, then **Import**.
+
+Formulas where the AI forgot to double the backslashes (`\frac` instead of `\\frac`) are repaired and reported. A missing image stays as a "Missing image" frame: add it in the preview or later in the editor (**Choose image…**); the exam cannot be published before. Questions written by an AI are drafts: read them over before publishing.
+
+**Export as JSON** (for a chosen bank) writes the same format, images included, to share a bank with a colleague.
+
 ## 5. Exam day
 
 1. Copy the `.html` file to each computer (USB stick) and open it in the browser. No connection is needed.

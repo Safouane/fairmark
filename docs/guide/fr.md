@@ -39,6 +39,18 @@ Fairmark fonctionne entièrement sur votre ordinateur, sans internet ni compte. 
 - **Publier la version** fige l’examen : les fichiers distribués restent valables même si vous modifiez les questions ensuite.
 - **Exporter pour** une classe produit un seul fichier `.html` à copier sur les postes des élèves. **Imprimer** donne une version papier.
 
+### Importer des questions depuis un fichier (ou une IA)
+
+**Banque → Importer…** ajoute d’un coup autant de questions que vous voulez, depuis un fichier JSON au format `fairmark-questions/1`.
+
+1. **Copier les instructions pour l’IA**, collez-les dans ChatGPT, Claude ou Gemini, puis écrivez votre demande à la suite (« 20 questions sur la dérivation, 2BAC, avec un examen de 55 minutes »). Cochez « Ajouter mes objectifs » pour que l’IA utilise vos codes.
+2. Collez la réponse de l’IA dans la case, ou choisissez le fichier `.json` avec ses images (ou un `.zip` qui contient le tout).
+3. L’aperçu montre chaque question telle qu’elle apparaîtra, formules comprises. Les questions avec une erreur sont décochées, avec la raison ; celles déjà présentes dans vos banques aussi. Choisissez la banque, et éventuellement un examen brouillon, puis **Importer**.
+
+Les formules dont l’IA a oublié de doubler les barres obliques inverses (`\frac` au lieu de `\\frac`) sont réparées et signalées. Une image absente reste un cadre « Image manquante » : ajoutez-la dans l’aperçu ou plus tard dans l’éditeur (**Choisir l’image…**) ; l’examen ne peut pas être publié avant. Les questions écrites par une IA sont des brouillons : relisez-les avant de publier.
+
+**Exporter en JSON** (une banque choisie) produit le même format, images incluses, pour partager une banque avec un collègue.
+
 ## 5. Le jour de l’examen
 
 1. Copiez le fichier `.html` sur chaque poste (clé USB) et ouvrez-le dans le navigateur. Aucune connexion n’est nécessaire.

@@ -15,6 +15,7 @@ Everything runs locally: no account, no cloud, no internet needed after installa
 | **Today** | See today's sessions and log each one in one click, with the lesson suggested from the progression. See sessions still to fill in, coverage per class, grading still waiting, and suggested support groups. |
 | **Planner** | Weekly timetable and school calendar (holidays), annual progression per class (auto-spread, copy from another class, Excel import), cahier de textes week by week, curriculum tree (subject → unit → lesson → objective). |
 | **Question bank** | 5,000+ questions stay fast: search, filters, rich editor with math (KaTeX), images, fill-in-the-blanks, objectives. |
+| **JSON / AI import** | Import dozens of questions at once from a JSON file, for example written by ChatGPT, Claude or Gemini from the instructions Fairmark copies for you. Preview before import, formulas checked (backslashes repaired), images and SVG drawings, duplicates skipped, optional draft exam. A bank exports to the same format for sharing. |
 | **Exams** | Build an exam, publish an immutable version, export one self-contained `exam.html` per class (works offline in old browsers, ES2017), print a paper version. |
 | **Results** | Import answer files from a folder or USB stick, or let Fairmark watch LocalSend's download folder. Tampered, duplicate or unknown files are reported, never imported. Item analysis, objective mastery, grade adjustments with a required reason, Excel and Massar exports. |
 | **AI grading** | A local model grades open answers criterion by criterion, with evidence and feedback. Doubtful grades go to a review list. The teacher can swap models at any time, and a “Check quality” button measures on their PC whether a model grades like them. Gemma 4 E2B suits even 4 GB laptops. A second model can be compared before its grades are adopted. Teacher adjustments always win. |
@@ -138,6 +139,7 @@ docs/                  design documents (below)
 | [06 · Brand](docs/06-brand.md) | Name, palette, typography |
 | [07 · Roadmap](docs/07-roadmap.md) | Phases 0–8 with exit criteria |
 | [08 · Release and pilot](docs/08-pilot.md) | Release build, clean-install and migration checklists, pilot plan |
+| [09 · Question files](docs/09-question-files.md) | The `fairmark-questions/1` format, import checks, export |
 
 ## License
 

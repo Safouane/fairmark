@@ -15,6 +15,7 @@ Tout fonctionne en local : pas de compte, pas de cloud, pas d’internet après 
 | **Aujourd’hui** | Voir les séances du jour et renseigner chacune en un clic, avec la leçon proposée par la progression. Voir les séances à renseigner, la couverture par classe, les corrections en attente et les groupes de soutien suggérés. |
 | **Planification** | Emploi du temps et calendrier scolaire (vacances), progression annuelle par classe (répartition automatique, copie depuis une autre classe, import Excel), cahier de textes semaine par semaine, programme (matière → unité → leçon → objectif). |
 | **Banque de questions** | Plus de 5 000 questions restent fluides : recherche, filtres, éditeur avec formules (KaTeX), images, textes à trous, objectifs. |
+| **Import JSON / IA** | Importer d’un coup des dizaines de questions depuis un fichier JSON, par exemple écrit par ChatGPT, Claude ou Gemini à partir des instructions que Fairmark copie pour vous. Aperçu avant import, formules vérifiées (barres obliques réparées), images et dessins SVG, doublons écartés, examen brouillon en option. Une banque s’exporte dans le même format pour la partager. |
 | **Examens** | Construire un examen, publier une version figée, exporter un fichier `exam.html` autonome par classe (fonctionne hors ligne sur d’anciens navigateurs, ES2017), imprimer une version papier. |
 | **Résultats** | Importer les copies depuis un dossier ou une clé USB, ou laisser Fairmark surveiller le dossier de réception de LocalSend. Les fichiers modifiés, en double ou inconnus sont signalés, jamais importés. Analyse des questions, maîtrise des objectifs, ajustement de note avec motif obligatoire, exports Excel et Massar. |
 | **Correction par IA** | Un modèle local corrige les réponses ouvertes critère par critère, avec extraits et commentaire. Les cas douteux vont dans une liste « à revoir ». L’enseignant peut changer de modèle à tout moment, et un bouton « Vérifier la qualité » mesure sur son PC si un modèle note comme lui. Gemma 4 E2B convient même aux portables de 4 Go. Un second modèle peut être comparé avant d’adopter ses notes. Les ajustements de l’enseignant priment toujours. |
@@ -140,6 +141,7 @@ Les documents de conception sont en anglais.
 | [06 · Marque](docs/06-brand.md) | Nom, palette, typographie |
 | [07 · Feuille de route](docs/07-roadmap.md) | Phases 0 à 8 et critères de sortie |
 | [08 · Publication et pilote](docs/08-pilot.md) | Construction, listes de contrôle d’installation et de migration, plan du pilote |
+| [09 · Fichiers de questions](docs/09-question-files.md) | Format `fairmark-questions/1`, contrôles à l’import, export |
 
 ## Licence
 

@@ -190,6 +190,14 @@ textarea {
   min-height: 48px;
   border: 1px dashed var(--danger);
 }
+.rich-content .media-missing {
+  display: inline-block;
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--danger);
+  border-radius: var(--radius-sm);
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
 
 /* Printing (paper exams): only the page content, on white. */
 @media print {

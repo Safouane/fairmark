@@ -15,3 +15,4 @@ export * from './repos/planning.ts';
 export * from './repos/support.ts';
 export * from './repos/dossier.ts';
 export * from './repos/v1import.ts';
+export * from './repos/exchange.ts';

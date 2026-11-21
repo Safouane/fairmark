@@ -23,3 +23,8 @@ export async function addImage(file: Blob): Promise<MediaInfo> {
   if (created) await app.changed();
   return info;
 }
+
+/** Shows a picture that is prepared but not stored yet (import preview), under its future sha256. */
+export function seedMedia(sha256: string, dataUrl: string): void {
+  if (!cache.has(sha256)) cache.set(sha256, Promise.resolve(dataUrl));
+}

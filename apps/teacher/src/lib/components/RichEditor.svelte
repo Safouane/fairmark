@@ -17,6 +17,7 @@
   import { BlankNode } from '#lib/editor/blank-node.ts';
   import { MediaImage } from '#lib/editor/media-node.ts';
   import { addImage, resolveMedia } from '#lib/media/resolve.ts';
+  import { pickFiles } from '#lib/media/pick.ts';
   import { t } from '#lib/prefs.svelte.ts';
   import { errorMessage, toasts } from '#lib/toast.svelte.ts';
 
@@ -68,7 +69,20 @@
           blockOptions: { onClick: (node, pos) => (math = { latex: String(node.attrs.latex ?? ''), pos }) },
         }),
         BlankNode,
-        MediaImage.configure({ resolve: resolveMedia }),
+        MediaImage.configure({
+          resolve: resolveMedia,
+          pick: async () => {
+            const [file] = await pickFiles('image/*');
+            if (!file) return null;
+            try {
+              return (await addImage(file)).sha256;
+            } catch (err) {
+              toasts.show(errorMessage(err), { tone: 'error' });
+              return null;
+            }
+          },
+          labels: { missing: (name) => t('import.imageMissingIn', { name }), choose: t('import.chooseImage') },
+        }),
       ],
       editorProps: {
         attributes: { 'aria-label': label, role: 'textbox', 'aria-multiline': 'true', class: 'prose' },
@@ -412,6 +426,14 @@
     min-width: 120px;
     min-height: 60px;
     border: 1px dashed var(--danger);
+  }
+  .surface :global(.media-figure.placeholder) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    color: var(--danger);
+    cursor: default;
   }
   .surface :global([data-type='inline-math']) {
     cursor: pointer;

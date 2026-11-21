@@ -12,6 +12,7 @@
     listCurriculum,
     listQuestions,
     restoreQuestion,
+    exportBankFile,
     type Bank,
     type QuestionFilter,
     type QuestionListItem,
@@ -24,6 +25,9 @@
   import Pencil from '@lucide/svelte/icons/pencil';
   import CopyIcon from '@lucide/svelte/icons/copy';
   import Trash2 from '@lucide/svelte/icons/trash-2';
+  import FileUp from '@lucide/svelte/icons/file-up';
+  import FileDown from '@lucide/svelte/icons/file-down';
+  import { saveTextFile } from '#lib/platform/save-file.ts';
   import { app } from '#lib/app-state.svelte.ts';
   import { prefs, t } from '#lib/prefs.svelte.ts';
   import { errorMessage, toasts } from '#lib/toast.svelte.ts';
@@ -160,6 +164,18 @@
     goto(`/bank/${id}`);
   }
 
+  /** The selected bank as a question file another Fairmark (or a colleague) can import. */
+  async function exportBank() {
+    if (!filter.bankId) return;
+    try {
+      const { file, bankName, count } = await exportBankFile(await app.db, filter.bankId, prefs.lang);
+      const name = `${bankName.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'banque'}.json`;
+      if (await saveTextFile(name, JSON.stringify(file, null, 2), { name: 'JSON', extensions: ['json'] })) toasts.show(t('import.exported', { n: count }), { tone: 'success' });
+    } catch (err) {
+      toasts.show(errorMessage(err), { tone: 'error' });
+    }
+  }
+
   function onKey(e: KeyboardEvent) {
     if ((e.target as HTMLElement).closest('input, textarea, select')) return;
     if (e.key === 'ArrowDown' || e.key === 'j') {
@@ -187,6 +203,8 @@
     <h1>{t('bank.title')}</h1>
     <span class="count tabular">{t('bank.count', { n: numberFmt.format(total) })}</span>
     <span class="grow"></span>
+    <button class="btn ghost" onclick={exportBank} disabled={!filter.bankId} title={filter.bankId ? undefined : t('import.exportHint')}><FileDown size={16} /> {t('import.export')}</button>
+    <a class="btn" href="/bank/import{filter.bankId ? `?bank=${filter.bankId}` : ''}"><FileUp size={16} /> {t('import.button')}</a>
     <a class="btn primary" href={newHref} class:disabled={banks.length === 0} aria-disabled={banks.length === 0}><Plus size={16} /> {t('bank.new')}</a>
   </header>
 

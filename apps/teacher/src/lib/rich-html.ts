@@ -2,6 +2,7 @@ import DOMPurify from 'dompurify';
 import katex from 'katex';
 import type { Action } from 'svelte/action';
 import { resolveMedia } from './media/resolve.ts';
+import { t } from './prefs.svelte.ts';
 
 /**
  * Stored question HTML is only ever shown through this action: sanitized (no scripts,
@@ -10,7 +11,7 @@ import { resolveMedia } from './media/resolve.ts';
  */
 const PURIFY = {
   ADD_TAGS: ['x-blank'],
-  ADD_ATTR: ['data-type', 'data-latex', 'data-id', 'data-media'],
+  ADD_ATTR: ['data-type', 'data-latex', 'data-id', 'data-media', 'data-missing'],
   FORBID_TAGS: ['style', 'form', 'input', 'iframe', 'object', 'embed'],
   ALLOWED_URI_REGEXP: /^(?:data:image\/(?:png|jpe?g|webp|gif);|blob:|fmedia:|https?:\/\/fmedia\.localhost\/)/i,
 };
@@ -36,7 +37,16 @@ function renderMedia(root: HTMLElement): void {
     const id = img.dataset.media;
     img.removeAttribute('src'); // never load anything that is not a stored image
     img.classList.add('media');
-    if (!id) return;
+    if (!id) {
+      // Imported question whose picture was not provided: say so instead of an empty frame.
+      if (img.dataset.missing !== undefined) {
+        const note = document.createElement('span');
+        note.className = 'media-missing';
+        note.textContent = t('import.imageMissingIn', { name: img.dataset.missing });
+        img.replaceWith(note);
+      }
+      return;
+    }
     void resolveMedia(id).then((src) => {
       if (src && img.dataset.media === id) img.src = src;
       else img.classList.add('missing');
