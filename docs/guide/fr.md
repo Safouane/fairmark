@@ -41,7 +41,7 @@ Fairmark fonctionne entièrement sur votre ordinateur, sans internet ni compte. 
 
 ### Importer des questions depuis un fichier (ou une IA)
 
-**Banque → Importer…** ajoute d’un coup autant de questions que vous voulez, depuis un fichier JSON au format `fairmark-questions/1`.
+**Dans une banque → Importer dans cette banque…** ajoute la liste de questions à cette banque, à la suite de celles qui y sont déjà. **Banque → Importer…** ajoute d’un coup autant de questions que vous voulez, depuis un fichier JSON au format `fairmark-questions/1`.
 
 1. **Copier les instructions pour l’IA**, collez-les dans ChatGPT, Claude ou Gemini, puis écrivez votre demande à la suite (« 20 questions sur la dérivation, 2BAC, avec un examen de 55 minutes »). Cochez « Ajouter mes objectifs » pour que l’IA utilise vos codes.
 2. Collez la réponse de l’IA dans la case, ou choisissez le fichier `.json` avec ses images (ou un `.zip` qui contient le tout).
@@ -49,7 +49,7 @@ Fairmark fonctionne entièrement sur votre ordinateur, sans internet ni compte. 
 
 Les formules dont l’IA a oublié de doubler les barres obliques inverses (`\frac` au lieu de `\\frac`) sont réparées et signalées. Une image absente reste un cadre « Image manquante » : ajoutez-la dans l’aperçu ou plus tard dans l’éditeur (**Choisir l’image…**) ; l’examen ne peut pas être publié avant. Les questions écrites par une IA sont des brouillons : relisez-les avant de publier.
 
-**Exporter en JSON** (une banque choisie) produit le même format, images incluses, pour partager une banque avec un collègue.
+**Exporter en JSON** produit le même format, images incluses : la banque ouverte, ou **toutes les banques** quand aucune n’est choisie. **Importer une banque…** recrée alors chaque banque sous son nom (une banque du même nom est complétée).
 
 ## 5. Le jour de l’examen
 

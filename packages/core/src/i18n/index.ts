@@ -815,6 +815,14 @@ const fr = {
   "import.issue.duplicateFile": "Identique à la question {n} du fichier : non importée.",
   "err.examImageMissing": "Une question de l’examen a encore une image manquante : ajoutez l’image ou retirez-la dans l’éditeur.",
   "import.checking": "Vérification des questions…",
+  "import.intoBank": "Importer dans cette banque…",
+  "import.target": "Les questions seront ajoutées à la banque « {bank} », à la suite de celles qui y sont déjà.",
+  "import.importBank": "Importer une banque…",
+  "import.bankFromFile": "Banques indiquées dans le fichier ({n})",
+  "import.bankForOthers": "Banque pour les questions sans banque",
+  "import.doneBanks": "{n} question(s) importée(s) dans {b} banques ({created} créée(s)).",
+  "import.exportAll": "Exporter toutes les banques",
+  "import.allBanksFile": "banques-fairmark",
 } as const;
 
 export type MessageKey = keyof typeof fr;
@@ -1630,6 +1638,14 @@ const en: Messages = {
   "import.issue.duplicateFile": "Same as question {n} in the file: not imported.",
   "err.examImageMissing": "A question in the exam still has a missing image: add the image or remove it in the editor.",
   "import.checking": "Checking the questions…",
+  "import.intoBank": "Import into this bank…",
+  "import.target": "The questions will be added to the bank \"{bank}\", after the ones already there.",
+  "import.importBank": "Import a bank…",
+  "import.bankFromFile": "Banks named in the file ({n})",
+  "import.bankForOthers": "Bank for questions without one",
+  "import.doneBanks": "{n} question(s) imported into {b} banks ({created} created).",
+  "import.exportAll": "Export all banks",
+  "import.allBanksFile": "fairmark-banks",
 };
 
 const ar: Messages = {
@@ -2442,6 +2458,14 @@ const ar: Messages = {
   "import.issue.duplicateFile": "مطابق للسؤال {n} في الملف: لن يُستورد.",
   "err.examImageMissing": "سؤال في الامتحان ما زالت صورته ناقصة: أضف الصورة أو احذفها في المحرر.",
   "import.checking": "جارٍ فحص الأسئلة…",
+  "import.intoBank": "استيراد إلى هذا البنك…",
+  "import.target": "ستضاف الأسئلة إلى البنك « {bank} » بعد الأسئلة الموجودة فيه.",
+  "import.importBank": "استيراد بنك…",
+  "import.bankFromFile": "البنوك المذكورة في الملف ({n})",
+  "import.bankForOthers": "بنك الأسئلة التي ليس لها بنك",
+  "import.doneBanks": "تم استيراد الأسئلة ({n}) إلى {b} بنوك (أُنشئ منها {created}).",
+  "import.exportAll": "تصدير كل البنوك",
+  "import.allBanksFile": "fairmark-banks",
 };
 
 export const MESSAGES: Record<Lang, Messages> = { fr, en, ar };

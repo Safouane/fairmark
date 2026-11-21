@@ -145,4 +145,36 @@ describe('question files', () => {
     const { items } = await convertAll(text, { [info.sha256]: info.sha256 });
     expect(items[0]!.question).toEqual(original);
   });
+  it('adds a list of questions to the bank that is open, after the ones already there', async () => {
+    const bankId = await createBank(db, { name: 'Analyse' });
+    await saveQuestion(db, { bankId, question: { stemHtml: '<p>Déjà là</p>', points: 1, difficulty: 'MEDIUM', payload: { type: 'ESSAY' }, objectiveIds: [] } });
+    // the file names another bank: the open bank still wins (bank: { id })
+    const { items } = await convertAll('{"bank":"Autre","questions":[{"type":"truefalse","text":"Nouvelle 1","answer":true},{"type":"essay","text":"Nouvelle 2"}]}', {});
+    const r = await importQuestionFile(db, { bank: { id: bankId }, questions: items.map((i) => i.question!), source: { name: 'liste.json', sha256: '1'.repeat(64) }, skipped: { errors: 0, duplicates: 0, unticked: 0 } });
+    expect(r).toMatchObject({ bankId, createdBanks: [] });
+    expect((await listQuestions(db, { bankId })).items).toHaveLength(3);
+    expect((await db.select<{ n: number }>('SELECT COUNT(*) AS n FROM banks'))[0]!.n).toBe(1);
+  });
+
+  it('exports every bank in one file and an import recreates the same banks', async () => {
+    const a = await createBank(db, { name: 'Algèbre' });
+    const b = await createBank(db, { name: 'Géométrie' });
+    await saveQuestion(db, { bankId: a, question: { stemHtml: '<p>A1</p>', points: 1, difficulty: 'MEDIUM', payload: { type: 'ESSAY' }, objectiveIds: [] } });
+    await saveQuestion(db, { bankId: b, question: { stemHtml: '<p>G1</p>', points: 2, difficulty: 'HARD', payload: { type: 'ESSAY' }, objectiveIds: [] } });
+    const { file, banks, count, bankName } = await exportBankFile(db, null, 'fr');
+    expect({ banks, count, bankName }).toEqual({ banks: 2, count: 2, bankName: null });
+
+    // another teacher who already has "géométrie" (other letter case) but no "Algèbre"
+    driver.close();
+    driver = new NodeSqliteDriver();
+    await migrate(driver);
+    db = new Store(driver);
+    const theirs = await createBank(db, { name: 'géométrie' });
+    const { items } = await convertAll(JSON.stringify(file), {});
+    expect(items.map((i) => i.bank)).toEqual(['Algèbre', 'Géométrie']);
+    const r = await importQuestionFile(db, { bank: { name: 'Divers' }, bankNames: items.map((i) => i.bank), questions: items.map((i) => i.question!), source: { name: 'banques.json', sha256: '2'.repeat(64) }, skipped: { errors: 0, duplicates: 0, unticked: 0 } });
+    expect(r.createdBanks).toEqual(['Algèbre']); // "Divers" is not needed, "géométrie" is reused
+    expect((await listQuestions(db, { bankId: theirs })).items.map((q) => q.snippet)).toEqual(['G1']);
+    expect(await db.verifyLog()).toMatchObject({ ok: true });
+  });
 });

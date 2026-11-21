@@ -41,7 +41,7 @@ Fairmark runs entirely on your computer, with no internet and no account. This g
 
 ### Importing questions from a file (or an AI)
 
-**Bank → Import…** adds as many questions as you like at once, from a JSON file in the `fairmark-questions/1` format.
+**Inside a bank → Import into this bank…** adds the list of questions to that bank, after the ones already there. **Bank → Import…** adds as many questions as you like at once, from a JSON file in the `fairmark-questions/1` format.
 
 1. **Copy the AI instructions**, paste them into ChatGPT, Claude or Gemini, then write your request after them ("20 questions on derivatives, final year, with a 55-minute exam"). Tick "Add my objectives" so the AI uses your codes.
 2. Paste the AI's answer into the box, or choose the `.json` file with its images (or a `.zip` holding everything).
@@ -49,7 +49,7 @@ Fairmark runs entirely on your computer, with no internet and no account. This g
 
 Formulas where the AI forgot to double the backslashes (`\frac` instead of `\\frac`) are repaired and reported. A missing image stays as a "Missing image" frame: add it in the preview or later in the editor (**Choose image…**); the exam cannot be published before. Questions written by an AI are drafts: read them over before publishing.
 
-**Export as JSON** (for a chosen bank) writes the same format, images included, to share a bank with a colleague.
+**Export as JSON** writes the same format, images included: the open bank, or **all banks** when none is selected. **Import a bank…** then recreates each bank under its name (a bank with the same name is added to).
 
 ## 5. Exam day
 

@@ -22,7 +22,7 @@ Only `questions` is required; a bare list of questions is accepted too. The file
 | Field | Meaning |
 |---|---|
 | `language` | `fr`, `ar` or `en`: true/false labels and the draft exam's language. Default: the interface language. |
-| `bank` | Suggested destination bank (an existing bank with the same name is preselected, otherwise a new one). |
+| `bank` | Suggested destination bank (an existing bank with the same name is preselected, otherwise a new one). Ignored when the import is opened from inside a bank (**Import into this bank…**): the questions are added to that bank. A question may carry its own `bank` (files with several banks): **Banks named in the file** creates or completes each bank by name, any letter case. |
 | `exam` | When present, the import also offers to create a draft exam with the questions, in file order. |
 | `images` | Pictures embedded in the file (used by Fairmark's export), by file name or sha256. |
 
@@ -57,4 +57,4 @@ One transaction: bank (if new), questions with their objectives, draft exam and 
 
 ## Export
 
-**Bank → Export as JSON** writes the selected bank in the same format. Each entry carries a readable `text` and a lossless `fairmark` object (stored HTML, payload, criteria); objectives travel as codes, pictures are embedded once by sha256. Importing it elsewhere restores the questions exactly; HTML from the file is sanitised on the way in.
+**Bank → Export as JSON** writes the selected bank in the same format, or every bank when none is selected (each question then carries its `bank`). Each entry carries a readable `text` and a lossless `fairmark` object (stored HTML, payload, criteria); objectives travel as codes, pictures are embedded once by sha256. Importing it elsewhere restores the questions exactly; HTML from the file is sanitised on the way in.

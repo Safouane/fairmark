@@ -33,8 +33,14 @@ export async function objectiveCodeIndex(db: Store): Promise<Map<string, string>
 export type ExamEntry = { kind: 'new'; index: number } | { kind: 'existing'; questionId: string };
 
 export interface QuestionFileImportInput {
-  /** An existing bank, or the name of a bank to create. */
+  /** An existing bank, or the name of a bank to create: where questions without their own bank go. */
   bank: { id: string } | { name: string };
+  /**
+   * Files holding several banks: the bank name of each question (same order as `questions`),
+   * null for "the default bank above". An existing bank with that name (any letter case) is used,
+   * otherwise it is created.
+   */
+  bankNames?: (string | null)[];
   /** The questions the teacher kept, already checked by the converter, in file order. */
   questions: ImportQuestion[];
   /** Optional draft exam: imported questions (by position in `questions`) and existing ones (duplicates), in file order. */
@@ -45,7 +51,10 @@ export interface QuestionFileImportInput {
 }
 
 export interface QuestionFileImportResult {
+  /** The bank most questions went to (for opening it afterwards). */
   bankId: string;
+  /** Banks created by this import, by name. */
+  createdBanks: string[];
   questionIds: string[];
   examId: string | null;
 }
@@ -64,18 +73,45 @@ export async function importQuestionFile(db: Store, input: QuestionFileImportInp
   if (checked.length === 0 && !input.exam?.items.length) throw new RepoError('invalid', 'Nothing to import', 'import.err.nothing');
 
   return db.write(async (tx) => {
-    let bankId: string;
-    if ('id' in input.bank) {
-      const [b] = await db.select<{ id: string }>('SELECT id FROM banks WHERE id = ? AND deleted_at IS NULL', [input.bank.id]);
-      if (!b) throw new RepoError('not_found', 'Bank not found', 'err.notFound');
-      bankId = b.id;
-    } else {
-      const name = input.bank.name.replace(/\s+/g, ' ').trim().slice(0, 200);
+    // Statements are queued until commit: banks created here are remembered by name.
+    const byName = new Map<string, string>();
+    const createdBanks: string[] = [];
+    const bankNamed = async (raw: string): Promise<string> => {
+      const name = raw.replace(/\s+/g, ' ').trim().slice(0, 200);
       if (!name) throw new RepoError('invalid', 'A bank needs a name', 'err.titleRequired');
-      bankId = newId();
-      tx.exec('INSERT INTO banks (id, name, created_at) VALUES (?, ?, ?)', [bankId, name, now]);
-      tx.log({ kind: 'bank.created', entity: `bank:${bankId}`, payload: { name }, evidence: [] });
+      const key = name.toLowerCase();
+      const known = byName.get(key);
+      if (known) return known;
+      const [b] = await db.select<{ id: string }>('SELECT id FROM banks WHERE lower(name) = lower(?) AND deleted_at IS NULL ORDER BY created_at LIMIT 1', [name]);
+      let id = b?.id;
+      if (!id) {
+        id = newId();
+        tx.exec('INSERT INTO banks (id, name, created_at) VALUES (?, ?, ?)', [id, name, now]);
+        tx.log({ kind: 'bank.created', entity: `bank:${id}`, payload: { name }, evidence: [] });
+        createdBanks.push(name);
+      }
+      byName.set(key, id);
+      return id;
+    };
+    let defaultId: string | null = null;
+    const defaultBank = async (): Promise<string> => {
+      if (defaultId) return defaultId;
+      if ('id' in input.bank) {
+        const [b] = await db.select<{ id: string }>('SELECT id FROM banks WHERE id = ? AND deleted_at IS NULL', [input.bank.id]);
+        if (!b) throw new RepoError('not_found', 'Bank not found', 'err.notFound');
+        defaultId = b.id;
+      } else defaultId = await bankNamed(input.bank.name);
+      return defaultId;
+    };
+    const bankIds: string[] = [];
+    for (let i = 0; i < checked.length; i++) {
+      const named = input.bankNames?.[i];
+      bankIds.push(named ? await bankNamed(named) : await defaultBank());
     }
+    if (checked.length === 0) await defaultBank();
+    const perBank = new Map<string, number>();
+    for (const id of bankIds) perBank.set(id, (perBank.get(id) ?? 0) + 1);
+    const bankId = [...perBank].sort((a, b) => b[1] - a[1])[0]?.[0] ?? (await defaultBank());
 
     const media = [...new Set(checked.flatMap((q) => mediaIdsInHtml(q.stemHtml)))];
     if (media.length) {
@@ -88,7 +124,8 @@ export async function importQuestionFile(db: Store, input: QuestionFileImportInp
       if (Number(found?.n) !== objectiveIds.length) throw new RepoError('invalid', 'Unknown objective', 'err.notFound');
     }
 
-    for (const q of checked) {
+    for (const [k, q] of checked.entries()) {
+      const bankId = bankIds[k]!;
       tx.exec(
         `INSERT INTO questions (id, bank_id, type, stem_html, stem_text, payload, points, difficulty, model_answer, rubric, revision, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
@@ -123,9 +160,10 @@ export async function importQuestionFile(db: Store, input: QuestionFileImportInp
 
     tx.log({
       kind: 'questions.imported',
-      entity: `bank:${bankId}`,
+      entity: perBank.size <= 1 ? `bank:${bankId}` : null,
       payload: {
         file: input.source.name,
+        banks: Object.fromEntries(perBank),
         questions: checked.length,
         skippedErrors: input.skipped.errors,
         skippedDuplicates: input.skipped.duplicates,
@@ -134,25 +172,36 @@ export async function importQuestionFile(db: Store, input: QuestionFileImportInp
       },
       evidence: [input.source.sha256],
     });
-    return { bankId, questionIds: checked.map((q) => q.id), examId };
+    return { bankId, createdBanks, questionIds: checked.map((q) => q.id), examId };
   });
 }
 
-/** One bank as a lossless question file (pictures embedded, objectives as codes). */
-export async function exportBankFile(db: Store, bankId: string, language: Lang): Promise<{ file: Record<string, unknown>; bankName: string; count: number }> {
-  const [bank] = await db.select<{ name: string }>('SELECT name FROM banks WHERE id = ? AND deleted_at IS NULL', [bankId]);
-  if (!bank) throw new RepoError('not_found', 'Bank not found', 'err.notFound');
-  const rows = await db.select<{ id: string; stem_html: string; payload: string; points: number; difficulty: string; model_answer: string | null; rubric: string | null }>(
-    'SELECT id, stem_html, payload, points, difficulty, model_answer, rubric FROM questions WHERE bank_id = ? AND deleted_at IS NULL ORDER BY created_at, id',
-    [bankId],
+/**
+ * One bank (or every bank, with `bankId` null) as a lossless question file: pictures embedded,
+ * objectives as codes. With every bank, each question carries its bank name so an import
+ * recreates the same banks.
+ */
+export async function exportBankFile(db: Store, bankId: string | null, language: Lang): Promise<{ file: Record<string, unknown>; bankName: string | null; banks: number; count: number }> {
+  const banks = await db.select<{ id: string; name: string }>(
+    `SELECT id, name FROM banks WHERE deleted_at IS NULL ${bankId ? 'AND id = ?' : ''} ORDER BY name COLLATE NOCASE`,
+    bankId ? [bankId] : [],
+  );
+  if (bankId && !banks.length) throw new RepoError('not_found', 'Bank not found', 'err.notFound');
+  const nameOf = new Map(banks.map((b) => [b.id, b.name]));
+  const scope = `SELECT id FROM questions WHERE deleted_at IS NULL AND bank_id IN (SELECT value FROM json_each(?))`;
+  const ids = JSON.stringify(banks.map((b) => b.id));
+  const rows = await db.select<{ id: string; bank_id: string; stem_html: string; payload: string; points: number; difficulty: string; model_answer: string | null; rubric: string | null }>(
+    `SELECT id, bank_id, stem_html, payload, points, difficulty, model_answer, rubric FROM questions WHERE id IN (${scope}) ORDER BY created_at, id`,
+    [ids],
   );
   const links = await db.select<{ question_id: string; code: string | null }>(
-    `SELECT qo.question_id, n.code FROM question_objectives qo JOIN curriculum_nodes n ON n.id = qo.node_id
-      WHERE qo.question_id IN (SELECT id FROM questions WHERE bank_id = ? AND deleted_at IS NULL)`,
-    [bankId],
+    `SELECT qo.question_id, n.code FROM question_objectives qo JOIN curriculum_nodes n ON n.id = qo.node_id WHERE qo.question_id IN (${scope})`,
+    [ids],
   );
   const codes = new Map<string, string[]>();
   for (const l of links) if (l.code) codes.set(l.question_id, [...(codes.get(l.question_id) ?? []), l.code]);
+  const order = new Map(banks.map((b, i) => [b.id, i]));
+  rows.sort((a, b) => order.get(a.bank_id)! - order.get(b.bank_id)!); // stable: creation order within a bank
   const entries: ExportEntry[] = rows.map((r) => ({
     question: {
       stemHtml: r.stem_html,
@@ -164,11 +213,13 @@ export async function exportBankFile(db: Store, bankId: string, language: Lang):
       objectiveIds: [],
     },
     objectiveCodes: (codes.get(r.id) ?? []).sort(),
+    ...(bankId ? {} : { bank: nameOf.get(r.bank_id)! }),
   }));
   const images: Record<string, string> = {};
   for (const sha of imagesOf(entries)) {
     const url = await getMediaDataUrl(db, sha);
     if (url) images[sha] = url;
   }
-  return { file: buildQuestionFile({ bank: bank.name, language, entries, images }), bankName: bank.name, count: entries.length };
+  const bankName = bankId ? banks[0]!.name : null;
+  return { file: buildQuestionFile({ bank: bankName, language, entries, images }), bankName, banks: banks.length, count: entries.length };
 }

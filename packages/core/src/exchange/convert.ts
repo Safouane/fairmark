@@ -131,6 +131,8 @@ export interface ConvertedItem {
   missingImages: string[];
   /** LaTeX of every formula, checked by the screen with the real renderer. */
   formulas: string[];
+  /** Bank named on the question itself (files holding several banks), or null. */
+  bank: string | null;
 }
 
 /** Name under which the screen registers a question's inline `svg` drawing once turned into an image. */
@@ -175,7 +177,7 @@ const firstDefined = (o: Record<string, unknown>, ...keys: string[]): unknown =>
 
 /** Turns one question entry of a file into a Fairmark question, or explains why it can't. */
 export function convertItem(raw: unknown, index: number, ctx: ConvertContext): ConvertedItem {
-  const out: ConvertedItem = { index, type: null, question: null, issues: [], images: [], missingImages: [], formulas: [] };
+  const out: ConvertedItem = { index, type: null, question: null, issues: [], images: [], missingImages: [], formulas: [], bank: null };
   const err = (code: IssueCode, params?: ImportIssue['params']) => out.issues.push({ level: 'error', code, ...(params ? { params } : {}) });
   const warn = (code: IssueCode, params?: ImportIssue['params']) => out.issues.push({ level: 'warning', code, ...(params ? { params } : {}) });
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -183,6 +185,7 @@ export function convertItem(raw: unknown, index: number, ctx: ConvertContext): C
     return out;
   }
   const q = raw as Record<string, unknown>;
+  out.bank = str(q.bank)?.replace(/\s+/g, ' ').trim().slice(0, 200) ?? null;
 
   // Objectives, difficulty and points are common to both kinds of entries.
   const objectiveIds: string[] = [];

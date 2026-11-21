@@ -46,7 +46,8 @@
   let rows = $state.raw<ImportRow[]>([]);
   const overrides = new SvelteMap<number, boolean>();
   let banks = $state<Bank[]>([]);
-  let bankChoice = $state(''); // '' = new bank
+  const FROM_FILE = '__file__';
+  let bankChoice = $state(''); // '' = new bank, FROM_FILE = the banks named on each question
   let newBankName = $state('');
   let makeExam = $state(false);
   let examTitle = $state('');
@@ -75,6 +76,9 @@
       toasts.show(t('import.copyFailed'), { tone: 'error' });
     }
   }
+
+  /** The bank the page was opened from (Import in a bank's view). */
+  const targetBank = $derived(banks.find((b) => b.id === page.url.searchParams.get('bank')) ?? null);
 
   const included = (i: number): boolean => !!rows[i]?.item.question && (overrides.get(i) ?? rows[i]!.include);
 
@@ -108,8 +112,9 @@
 
       const wanted = parsed.file.bank?.toLowerCase();
       const match = wanted ? banks.find((b) => b.name.toLowerCase() === wanted) : null;
-      const fromUrl = page.url.searchParams.get('bank');
-      bankChoice = match?.id ?? (wanted ? '' : (banks.find((b) => b.id === fromUrl)?.id ?? banks[0]?.id ?? ''));
+      // Opened from inside a bank: the questions are added to that bank, whatever the file says.
+      const opened = banks.find((b) => b.id === page.url.searchParams.get('bank'));
+      bankChoice = opened?.id ?? (rows.some((r) => r.item.bank) ? FROM_FILE : (match?.id ?? (wanted ? '' : (banks[0]?.id ?? ''))));
       newBankName = parsed.file.bank ?? src.name.replace(/\.(json|zip|txt)$/i, '').replace(/[_-]+/g, ' ').trim();
       makeExam = !!parsed.file.exam;
       examTitle = parsed.file.exam?.title ?? '';
@@ -172,6 +177,10 @@
       .filter(({ r }) => filter === 'all' || (filter === 'errors' ? isError(r) : filter === 'warnings' ? hasWarning(r) : filter === 'duplicates' ? isDup(r) : missing(r))),
   );
   const current = $derived(selected >= 0 ? rows[selected] : undefined);
+  /** Banks named on the questions themselves (a file exported with every bank). */
+  const fileBanks = $derived([...new Set(rows.map((r) => r.item.bank).filter((b): b is string => !!b))]);
+  const perQuestion = $derived(bankChoice === FROM_FILE);
+  const needsDefault = $derived(!perQuestion || rows.some((r, i) => included(i) && !r.item.bank));
   const missingNames = $derived([...new Set(rows.flatMap((r) => r.item.missingImages))]);
 
   const issueText = (i: ImportIssue) => t(`import.issue.${i.code}` as MessageKey, i.params);
@@ -231,7 +240,8 @@
         else if (r.inBank && r.item.question) items.push({ kind: 'existing', questionId: r.inBank.id });
       });
       const result = await importQuestionFile(db, {
-        bank: bankChoice ? { id: bankChoice } : { name: newBankName },
+        bank: bankChoice && !perQuestion ? { id: bankChoice } : { name: newBankName.trim() || t('import.pasted') },
+        bankNames: perQuestion ? keep.map(({ r }) => r.item.bank) : undefined,
         questions: keep.map(({ r }) => r.item.question!),
         exam: makeExam && examTitle.trim() ? { title: examTitle, durationMin: examDuration, lang: file.language ?? prefs.lang, items } : null,
         source: { name: source.name, sha256: source.sha256 },
@@ -242,13 +252,14 @@
         },
       });
       await app.changed();
-      const bankName = bankChoice ? (banks.find((b) => b.id === bankChoice)?.name ?? '') : newBankName.trim();
+      const bankName = bankChoice && !perQuestion ? (banks.find((b) => b.id === bankChoice)?.name ?? '') : newBankName.trim();
+      const usedBanks = perQuestion ? new Set(keep.map(({ r }) => (r.item.bank ?? '').toLowerCase())).size : 1;
       if (result.examId) {
         toasts.show(t('import.doneExam', { n: keep.length, title: examTitle.trim() }), { tone: 'success', ms: 8000 });
         goto(`/exams/${result.examId}`);
       } else {
-        toasts.show(t('import.done', { n: keep.length, bank: bankName }), { tone: 'success', ms: 8000 });
-        goto(`/bank?bank=${result.bankId}`);
+        toasts.show(usedBanks > 1 ? t('import.doneBanks', { n: keep.length, b: usedBanks, created: result.createdBanks.length }) : t('import.done', { n: keep.length, bank: perQuestion ? (keep[0]?.r.item.bank ?? bankName) : bankName }), { tone: 'success', ms: 8000 });
+        goto(usedBanks > 1 ? '/bank' : `/bank?bank=${result.bankId}`);
       }
     } catch (err) {
       toasts.show(errorMessage(err), { tone: 'error', ms: 10_000 });
@@ -257,7 +268,7 @@
     }
   }
 
-  const canImport = $derived(!busy && (nIncluded > 0 || (makeExam && counts.duplicates > 0)) && (bankChoice !== '' || newBankName.trim() !== '') && (!makeExam || examTitle.trim() !== ''));
+  const canImport = $derived(!busy && (nIncluded > 0 || (makeExam && counts.duplicates > 0)) && (!needsDefault || (bankChoice !== '' && !perQuestion) || newBankName.trim() !== '') && (!makeExam || examTitle.trim() !== ''));
 
   function onKey(e: KeyboardEvent) {
     if (stage !== 'review' || (e.target as HTMLElement).closest('input, textarea, select, button')) return;
@@ -308,6 +319,7 @@
 
       <section class="card">
         <h2>{t('import.step2')}</h2>
+        {#if targetBank}<p class="target">{t('import.target', { bank: targetBank.name })}</p>{/if}
         <p>{t('import.step2Text')}</p>
         <div
           class="drop"
@@ -352,13 +364,14 @@
       <label class="field">
         <span>{t('import.bank')}</span>
         <select class="select" bind:value={bankChoice}>
+          {#if fileBanks.length}<option value={FROM_FILE}>{t('import.bankFromFile', { n: fileBanks.length })}</option>{/if}
           {#each banks as b (b.id)}<option value={b.id}>{b.name}</option>{/each}
           <option value="">{t('import.newBankOption')}</option>
         </select>
       </label>
-      {#if bankChoice === ''}
+      {#if bankChoice === '' || (perQuestion && needsDefault)}
         <label class="field">
-          <span>{t('import.newBankName')}</span>
+          <span>{perQuestion ? t('import.bankForOthers') : t('import.newBankName')}</span>
           <input class="input" bind:value={newBankName} />
         </label>
       {/if}
@@ -401,6 +414,7 @@
                 <span class="num tabular">{r.item.index}</span>
                 <span class="text bidi">{snippetOf(r)}</span>
                 <span class="meta">
+                  {#if perQuestion && r.item.bank}<span class="bidi">{r.item.bank}</span>{/if}
                   {#if r.item.type}<span>{t(`type.${r.item.type}`)}</span>{/if}
                   {#if r.item.question}<span class="tabular">{t('bank.points', { n: r.item.question.points })}</span>{/if}
                 </span>
@@ -539,6 +553,9 @@
   }
   .muted {
     color: var(--text-muted);
+  }
+  .target {
+    font-weight: 600;
   }
   .problem,
   .warn {

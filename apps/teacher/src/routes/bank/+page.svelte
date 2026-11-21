@@ -166,10 +166,9 @@
 
   /** The selected bank as a question file another Fairmark (or a colleague) can import. */
   async function exportBank() {
-    if (!filter.bankId) return;
     try {
-      const { file, bankName, count } = await exportBankFile(await app.db, filter.bankId, prefs.lang);
-      const name = `${bankName.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'banque'}.json`;
+      const { file, bankName, count } = await exportBankFile(await app.db, filter.bankId ?? null, prefs.lang);
+      const name = bankName ? `${bankName.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'banque'}.json` : `${t('import.allBanksFile')}.json`;
       if (await saveTextFile(name, JSON.stringify(file, null, 2), { name: 'JSON', extensions: ['json'] })) toasts.show(t('import.exported', { n: count }), { tone: 'success' });
     } catch (err) {
       toasts.show(errorMessage(err), { tone: 'error' });
@@ -203,8 +202,8 @@
     <h1>{t('bank.title')}</h1>
     <span class="count tabular">{t('bank.count', { n: numberFmt.format(total) })}</span>
     <span class="grow"></span>
-    <button class="btn ghost" onclick={exportBank} disabled={!filter.bankId} title={filter.bankId ? undefined : t('import.exportHint')}><FileDown size={16} /> {t('import.export')}</button>
-    <a class="btn" href="/bank/import{filter.bankId ? `?bank=${filter.bankId}` : ''}"><FileUp size={16} /> {t('import.button')}</a>
+    <button class="btn ghost" onclick={exportBank}><FileDown size={16} /> {filter.bankId ? t('import.export') : t('import.exportAll')}</button>
+    <a class="btn" href="/bank/import{filter.bankId ? `?bank=${filter.bankId}` : ''}"><FileUp size={16} /> {filter.bankId ? t('import.intoBank') : t('import.button')}</a>
     <a class="btn primary" href={newHref} class:disabled={banks.length === 0} aria-disabled={banks.length === 0}><Plus size={16} /> {t('bank.new')}</a>
   </header>
 
@@ -231,6 +230,7 @@
       {:else}
         <button class="btn ghost" onclick={() => (showNewBank = true)}><Plus size={16} /> {t('bank.newBank')}</button>
       {/if}
+      <a class="btn ghost" href="/bank/import"><FileUp size={16} /> {t('import.importBank')}</a>
 
       <h2>{t('bank.filters')}</h2>
       <select class="select" aria-label={t('editor.type')} value={filter.type ?? ''} onchange={(e) => (filter = { ...filter, type: (e.currentTarget.value || null) as QuestionFilter['type'] })}>
