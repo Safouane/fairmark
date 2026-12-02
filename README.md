@@ -25,7 +25,7 @@ Tout fonctionne en local : pas de compte, pas de cloud, pas d’internet après 
 | **Dossier d’inspection** | Un clic exporte un `.zip` : un rapport imprimable (couverture, cahier de textes, évaluations, soutien, notes ajustées, correction par IA, page d’intégrité), le journal complet signé, les copies des élèves comme preuves, et `verify.html`, que l’inspecteur ouvre hors ligne pour obtenir un verdict vert ou rouge. Les noms des élèves peuvent être remplacés par des codes dans le rapport. |
 | **Depuis ExamForger v1** | Un seul import reprend banques, questions (formules et `[blancs]` convertis, images), listes de classes, examens et résultats, avec chaque note identique à la v1, depuis le dossier ExamForger (jamais modifié). |
 
-État : version 0.9.3, prête pour un pilote avec quelques enseignants ([liste de contrôle](docs/08-pilot.md)). Restent ouverts : la signature de code de l’installateur et les retours du pilote.
+État : version 0.10.0, prête pour un pilote avec quelques enseignants ([liste de contrôle](docs/08-pilot.md)). Restent ouverts : la signature de code de l’installateur et les retours du pilote.
 
 **Guides de l’enseignant :** [Français](docs/guide/fr.md) · [العربية](docs/guide/ar.md) · [English](docs/guide/en.md)
 

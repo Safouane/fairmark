@@ -16,6 +16,8 @@ export interface ExamSummary {
   /** True when the exam changed after its last publication (a new version is needed). */
   changedSincePublish: boolean;
   updatedAt: string;
+  /** Parallel papers of one test share a series (config.series). */
+  series: string | null;
 }
 
 export interface ExamItemView {
@@ -51,8 +53,8 @@ export interface ExamDetail {
 const nowIso = () => new Date().toISOString();
 
 export async function listExams(db: Store): Promise<ExamSummary[]> {
-  const rows = await db.select<{ id: string; title: string; status: ExamSummary['status']; updated_at: string; n: number; pts: number | null; v: number; last: string | null; qmax: string | null }>(
-    `SELECT e.id, e.title, e.status, e.updated_at,
+  const rows = await db.select<{ id: string; title: string; status: ExamSummary['status']; updated_at: string; n: number; pts: number | null; v: number; last: string | null; qmax: string | null; series: string | null }>(
+    `SELECT e.id, e.title, e.status, e.updated_at, json_extract(e.settings, '$.series') AS series,
             (SELECT COUNT(*) FROM exam_items i WHERE i.exam_id = e.id) AS n,
             (SELECT SUM(COALESCE(i.points_override, q.points)) FROM exam_items i JOIN questions q ON q.id = i.question_id WHERE i.exam_id = e.id) AS pts,
             (SELECT COUNT(*) FROM exam_versions v WHERE v.exam_id = e.id) AS v,
@@ -69,6 +71,7 @@ export async function listExams(db: Store): Promise<ExamSummary[]> {
     versions: Number(r.v),
     changedSincePublish: r.last !== null && (r.updated_at > r.last || (r.qmax ?? '') > r.last),
     updatedAt: r.updated_at,
+    series: typeof r.series === 'string' && r.series.trim() ? r.series : null,
   }));
 }
 

@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import type { Lang } from '../schema/exam.ts';
 import { Question, QuestionType, type QuestionPayload } from '../schema/question.ts';
+import { parseCurriculum, type CurriculumEntry, type CurriculumIssue } from './curriculum.ts';
 import { blockMarkup, formulasIn, inlineMarkup } from './markup.ts';
 import { readJsonLeniently } from './repair.ts';
 
@@ -31,6 +32,7 @@ export type IssueCode =
   | 'blankEmpty'
   | 'points'
   | 'invalid'
+  | 'keyDuplicate'
   // warnings: imported, but worth a look
   | 'imageMissing'
   | 'objectiveUnknown'
@@ -42,7 +44,7 @@ export type IssueCode =
   | 'duplicateFile';
 
 export const ERROR_CODES: ReadonlySet<IssueCode> = new Set<IssueCode>([
-  'notObject', 'unknownType', 'noText', 'fewOptions', 'manyOptions', 'noCorrect', 'severalCorrect', 'answerNotFound', 'answerIndex', 'tfAnswer', 'fewPairs', 'manyPairs', 'noBlanks', 'blankUnknown', 'blankEmpty', 'points', 'invalid',
+  'notObject', 'unknownType', 'noText', 'fewOptions', 'manyOptions', 'noCorrect', 'severalCorrect', 'answerNotFound', 'answerIndex', 'tfAnswer', 'fewPairs', 'manyPairs', 'noBlanks', 'blankUnknown', 'blankEmpty', 'points', 'invalid', 'keyDuplicate',
 ]);
 
 export interface ImportIssue {
@@ -51,11 +53,37 @@ export interface ImportIssue {
   params?: Record<string, string | number>;
 }
 
+/** One exam the file asks for: `exam` (every question, in file order) or an entry of `exams` (questions by key). */
+export interface FileExam {
+  title: string;
+  durationMin: number | null;
+  /** Parallel papers of one test (A/B, OFF/SEC…) share a series; results can be exported merged. */
+  series: string | null;
+  /** Questions by `key` with optional points; null = every question of the file, in file order. */
+  items: { key: string; points: number | null }[] | null;
+  /** Entries of `items` that could not be read (the exam is not created). */
+  problems: ExamProblem[];
+}
+
+export type ExamProblem =
+  | { code: 'itemInvalid'; n: number }
+  | { code: 'pointsInvalid'; key: string; value: string }
+  | { code: 'keyUnknown'; key: string }
+  | { code: 'keyRepeated'; key: string }
+  | { code: 'noItems' };
+
 export interface ParsedQuestionFile {
   language: Lang | null;
   /** Suggested bank name from the file (`bank`). */
   bank: string | null;
   exam: { title: string; durationMin: number | null } | null;
+  /** Every exam to prepare: the legacy `exam` block first (all questions), then `exams`. */
+  exams: FileExam[];
+  /** `exams` entries left out because they have no title. */
+  ignoredExams: number;
+  /** Curriculum nodes the file brings (`curriculum`), parents before children. */
+  curriculum: CurriculumEntry[];
+  curriculumIssues: CurriculumIssue[];
   /** Embedded pictures: file name or sha256 → data: URL. */
   images: Record<string, string>;
   /** The raw question entries, in file order. */
@@ -86,12 +114,19 @@ export function parseQuestionFile(text: string): ParseResult {
     for (const [k, val] of Object.entries(r.images as Record<string, unknown>)) if (typeof val === 'string' && /^data:image\//.test(val)) images[k] = val;
   }
   const format = str(r.format);
+  const legacy = exam ? readExam(exam, false) : null;
+  const listed = Array.isArray(r.exams) ? r.exams.slice(0, 200).map((e) => (e && typeof e === 'object' && !Array.isArray(e) ? readExam(e as Record<string, unknown>, true) : null)) : [];
+  const curriculum = parseCurriculum(r.curriculum);
   return {
     ok: true,
     file: {
       language: lang === 'fr' || lang === 'ar' || lang === 'en' ? lang : null,
       bank: str(r.bank)?.replace(/\s+/g, ' ').trim().slice(0, 200) ?? null,
-      exam: exam && str(exam.title) ? { title: str(exam.title)!.replace(/\s+/g, ' ').trim().slice(0, 200), durationMin: positiveInt(exam.durationMin ?? exam.duration_min ?? exam.duration) } : null,
+      exam: legacy ? { title: legacy.title, durationMin: legacy.durationMin } : null,
+      exams: [...(legacy ? [legacy] : []), ...listed.filter((e): e is FileExam => !!e)],
+      ignoredExams: listed.filter((e) => !e).length,
+      curriculum: curriculum.entries,
+      curriculumIssues: curriculum.issues,
       images,
       questions: (r.questions as unknown[]).slice(0, 10000),
       repaired: read.repaired,
@@ -99,6 +134,37 @@ export function parseQuestionFile(text: string): ParseResult {
       unknownFormat: format && format !== QUESTION_FILE_FORMAT ? format : null,
     },
   };
+}
+
+const oneLine = (v: unknown, max: number): string | null => {
+  if (typeof v !== 'string' && typeof v !== 'number') return null;
+  const s = String(v).replace(/\s+/g, ' ').trim();
+  return s ? s.slice(0, max) : null;
+};
+
+/** An exam block; `keyed` entries list their questions by key (`items`), the legacy one takes them all. */
+function readExam(e: Record<string, unknown>, keyed: boolean): FileExam | null {
+  const title = oneLine(e.title, 200);
+  if (!title) return null;
+  const out: FileExam = { title, durationMin: positiveInt(e.durationMin ?? e.duration_min ?? e.duration), series: oneLine(e.series, 64), items: null, problems: [] };
+  if (!keyed) return out;
+  const raw = Array.isArray(e.items) ? e.items : [];
+  const items: { key: string; points: number | null }[] = [];
+  raw.slice(0, 500).forEach((it, i) => {
+    const o: Record<string, unknown> = it && typeof it === 'object' && !Array.isArray(it) ? (it as Record<string, unknown>) : { key: it };
+    const key = oneLine(o.key, 100);
+    if (!key) return void out.problems.push({ code: 'itemInvalid', n: i + 1 });
+    let points: number | null = null;
+    if (o.points !== undefined && o.points !== null && o.points !== '') {
+      const p = Number(o.points);
+      if (!Number.isFinite(p) || p <= 0 || p > 100) return void out.problems.push({ code: 'pointsInvalid', key, value: String(o.points) });
+      points = p;
+    }
+    items.push({ key, points });
+  });
+  if (!items.length && !out.problems.length) out.problems.push({ code: 'noItems' });
+  out.items = items;
+  return out;
 }
 
 function positiveInt(v: unknown): number | null {
@@ -133,6 +199,8 @@ export interface ConvertedItem {
   formulas: string[];
   /** Bank named on the question itself (files holding several banks), or null. */
   bank: string | null;
+  /** The question's `key` in the file (exams refer to questions by key), or null. */
+  key: string | null;
 }
 
 /** Name under which the screen registers a question's inline `svg` drawing once turned into an image. */
@@ -177,7 +245,7 @@ const firstDefined = (o: Record<string, unknown>, ...keys: string[]): unknown =>
 
 /** Turns one question entry of a file into a Fairmark question, or explains why it can't. */
 export function convertItem(raw: unknown, index: number, ctx: ConvertContext): ConvertedItem {
-  const out: ConvertedItem = { index, type: null, question: null, issues: [], images: [], missingImages: [], formulas: [], bank: null };
+  const out: ConvertedItem = { index, type: null, question: null, issues: [], images: [], missingImages: [], formulas: [], bank: null, key: null };
   const err = (code: IssueCode, params?: ImportIssue['params']) => out.issues.push({ level: 'error', code, ...(params ? { params } : {}) });
   const warn = (code: IssueCode, params?: ImportIssue['params']) => out.issues.push({ level: 'warning', code, ...(params ? { params } : {}) });
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -186,6 +254,7 @@ export function convertItem(raw: unknown, index: number, ctx: ConvertContext): C
   }
   const q = raw as Record<string, unknown>;
   out.bank = str(q.bank)?.replace(/\s+/g, ' ').trim().slice(0, 200) ?? null;
+  out.key = oneLine(q.key, 100);
 
   // Objectives, difficulty and points are common to both kinds of entries.
   const objectiveIds: string[] = [];
@@ -444,6 +513,83 @@ function finish(out: ConvertedItem, q: ImportQuestion): ConvertedItem {
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const decode = (s: string) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
+// ── Keys and exams ─────────────────────────────────────────────────────────────────────────
+
+/** A key used twice (any letter case): the later question is refused, the key keeps naming the first. */
+export function markDuplicateKeys(items: ConvertedItem[]): void {
+  const first = new Map<string, number>();
+  for (const it of items) {
+    if (!it.key) continue;
+    const k = it.key.toLowerCase();
+    const n = first.get(k);
+    if (n === undefined) first.set(k, it.index);
+    else {
+      it.question = null;
+      it.issues.push({ level: 'error', code: 'keyDuplicate', params: { key: it.key, n } });
+    }
+  }
+}
+
+/**
+ * The file positions (0-based) of an exam's questions, with the points it gives them. A key that
+ * names no question of the file, or comes twice, is a problem: that exam is not created.
+ */
+export function examPositions(exam: FileExam, items: readonly ConvertedItem[]): { positions: { index: number; points: number | null }[]; problems: ExamProblem[] } {
+  const problems = [...exam.problems];
+  if (!exam.items) return { positions: items.map((_, index) => ({ index, points: null })), problems };
+  const byKey = new Map<string, number>();
+  items.forEach((it, i) => {
+    if (it.key && !byKey.has(it.key.toLowerCase())) byKey.set(it.key.toLowerCase(), i);
+  });
+  const seen = new Set<number>();
+  const positions: { index: number; points: number | null }[] = [];
+  for (const it of exam.items) {
+    const index = byKey.get(it.key.toLowerCase());
+    if (index === undefined) problems.push({ code: 'keyUnknown', key: it.key });
+    else if (seen.has(index)) problems.push({ code: 'keyRepeated', key: it.key });
+    else {
+      seen.add(index);
+      positions.push({ index, points: it.points });
+    }
+  }
+  return { positions, problems };
+}
+
+/** A question of a draft exam: imported by this file (rank among the imported questions) or already in a bank. */
+export type ExamRef = { kind: 'new'; index: number } | { kind: 'existing'; questionId: string };
+
+/** What the import screen decided for one question of the file. */
+export interface RowDecision {
+  included: boolean;
+  /** Same question already in a bank. */
+  inBank: { id: string } | null;
+  /** Same question earlier in the file (1-based), or null. */
+  repeatOf: number | null;
+}
+
+/**
+ * An exam's file positions as references to imported or existing questions, with its points.
+ * Positions whose question is not imported (error, unticked) are listed in `excluded` (1-based):
+ * a keyed exam is then not created; the legacy `exam` simply leaves them out.
+ */
+export function examRefs(positions: readonly { index: number; points: number | null }[], rows: readonly RowDecision[]): { items: (ExamRef & { pointsOverride: number | null })[]; excluded: number[] } {
+  const rank = new Map<number, number>();
+  rows.forEach((r, i) => {
+    if (r.included) rank.set(i, rank.size);
+  });
+  const items: (ExamRef & { pointsOverride: number | null })[] = [];
+  const excluded: number[] = [];
+  for (const p of positions) {
+    let i = p.index;
+    for (let hops = 0; rows[i]?.repeatOf != null && !rows[i]!.included && hops < rows.length; hops++) i = rows[i]!.repeatOf! - 1;
+    const r = rows[i];
+    if (r && rank.has(i)) items.push({ kind: 'new', index: rank.get(i)!, pointsOverride: p.points });
+    else if (r?.inBank) items.push({ kind: 'existing', questionId: r.inBank.id, pointsOverride: p.points });
+    else excluded.push(p.index + 1);
+  }
+  return { items, excluded };
+}
 
 /** Shape check used by tests and the export (the converter itself is deliberately lenient). */
 export const QuestionFileHeader = z.object({ format: z.literal(QUESTION_FILE_FORMAT), questions: z.array(z.unknown()) });

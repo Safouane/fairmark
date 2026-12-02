@@ -96,7 +96,7 @@
           {/if}
         </header>
         <div class="stem rich-content" use:richHtml={{ html: item.stemHtml }}></div>
-        <ResponseView {item} response={a?.response} />
+        <ResponseView {item} response={a?.response} paper={sub.device === 'paper'} />
         {#if a?.ai}<AiGradeView ai={a.ai} {item} />{/if}
         {#if a?.overrideReason}
           <p class="reason">{t('results.overrideReason', { from: a.autoPoints ?? a.aiPoints ?? '–', to: a.overridePoints ?? '', reason: a.overrideReason })}</p>

@@ -1,8 +1,9 @@
+import { canPlace, type ExistingNode, type NodeKind } from '@fairmark/core/exchange';
 import { newId } from '@fairmark/core/ids';
 import type { Store } from '../store.ts';
 import { RepoError } from './banks.ts';
 
-export type NodeKind = 'subject' | 'unit' | 'lesson' | 'objective';
+export type { NodeKind };
 
 export interface CurriculumNode {
   id: string;
@@ -13,14 +14,6 @@ export interface CurriculumNode {
   position: number;
   children: CurriculumNode[];
 }
-
-/** Which kinds may sit under which parent: subject → unit → lesson → objective (objectives may also hang off a unit). */
-const ALLOWED_PARENT: Record<NodeKind, (NodeKind | null)[]> = {
-  subject: [null],
-  unit: ['subject'],
-  lesson: ['unit'],
-  objective: ['lesson', 'unit'],
-};
 
 interface NodeRow {
   id: string;
@@ -38,6 +31,12 @@ export async function listCurriculum(db: Store): Promise<CurriculumNode[]> {
   const roots: CurriculumNode[] = [];
   for (const n of byId.values()) (n.parentId ? byId.get(n.parentId)?.children : roots)?.push(n);
   return roots;
+}
+
+/** Every node, flat (for planning a curriculum import). */
+export async function listCurriculumNodes(db: Store): Promise<ExistingNode[]> {
+  const rows = await db.select<NodeRow>('SELECT id, parent_id, kind, code, title, position FROM curriculum_nodes ORDER BY position, title');
+  return rows.map((r) => ({ id: r.id, parentId: r.parent_id, kind: r.kind, code: r.code, title: r.title, position: Number(r.position) }));
 }
 
 /** Depth-first list of objectives with their path, for pickers ("Analyse › Fonctions › Dériver…"). */
@@ -71,7 +70,7 @@ export async function createNode(db: Store, input: { parentId: string | null; ki
       if (!p) throw new RepoError('not_found', 'Parent not found', 'err.notFound');
       parentKind = p.kind;
     }
-    if (!ALLOWED_PARENT[input.kind].includes(parentKind)) throw new RepoError('invalid', `A ${input.kind} cannot be placed under ${parentKind ?? 'the root'}`, 'err.invalidParent');
+    if (!canPlace(input.kind, parentKind)) throw new RepoError('invalid', `A ${input.kind} cannot be placed under ${parentKind ?? 'the root'}`, 'err.invalidParent');
     const [m] = await db.select<{ p: number | null }>('SELECT MAX(position) AS p FROM curriculum_nodes WHERE parent_id IS ?', [input.parentId]);
     tx.exec('INSERT INTO curriculum_nodes (id, parent_id, kind, code, title, position) VALUES (?, ?, ?, ?, ?, ?)', [
       id,

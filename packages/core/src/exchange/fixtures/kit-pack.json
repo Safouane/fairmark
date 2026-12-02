@@ -1,0 +1,98 @@
+{
+  "format": "fairmark-questions/1",
+  "language": "fr",
+  "bank": "3APIC – Loi d'Ohm",
+  "curriculum": [
+    { "code": "3APIC", "kind": "subject", "parent": null, "title": "Physique-Chimie 3APIC" },
+    { "code": "3A-U2", "kind": "unit", "parent": "3APIC", "title": "Électricité" },
+    { "code": "3A-U2-P04", "kind": "lesson", "parent": "3A-U2", "title": "La loi d'Ohm" },
+    { "code": "3A-U2-P04.O1", "kind": "objective", "parent": "3A-U2-P04", "title": "Énoncer la loi d'Ohm et ses unités" },
+    { "code": "3A-U2-P04.O2", "kind": "objective", "parent": "3A-U2-P04", "title": "Calculer une tension ou une résistance avec la loi d'Ohm" }
+  ],
+  "questions": [
+    {
+      "key": "3A-U2-P04-Q01",
+      "type": "single",
+      "text": "La loi d'Ohm pour un conducteur ohmique s'écrit :",
+      "options": [
+        { "text": "$U = R \\times I$", "correct": true },
+        { "text": "$U = \\frac{R}{I}$", "correct": false },
+        { "text": "$I = R \\times U$", "correct": false },
+        { "text": "$R = U \\times I$", "correct": false }
+      ],
+      "points": 1,
+      "difficulty": "easy",
+      "objectives": ["3A-U2-P04.O1"]
+    },
+    {
+      "key": "3A-U2-P04-Q02",
+      "type": "truefalse",
+      "text": "La résistance d'un conducteur ohmique s'exprime en ohms ($\\Omega$).",
+      "answer": true,
+      "objectives": ["3a-u2-p04.o1"]
+    },
+    {
+      "key": "3A-U2-P04-Q03",
+      "type": "single",
+      "text": "Un conducteur ohmique de résistance $R = 100\\,\\Omega$ est traversé par un courant $I = 0{,}05$ A. La tension à ses bornes vaut :",
+      "options": ["5 V", "2000 V", "0,0005 V", "50 V"],
+      "answer": "5 V",
+      "points": 2,
+      "difficulty": "medium",
+      "objectives": ["3A-U2-P04.O2"]
+    },
+    {
+      "key": "3A-U2-P04-Q04",
+      "type": "matching",
+      "text": "Associez chaque grandeur à son unité.",
+      "pairs": [["Tension", "Volt (V)"], ["Intensité du courant", "Ampère (A)"], ["Résistance", "Ohm ($\\Omega$)"]],
+      "objectives": ["3A-U2-P04.O1"]
+    },
+    {
+      "key": "3A-U2-P04-Q05",
+      "type": "blanks",
+      "text": "Pour un conducteur ohmique, la tension $U$ est {{proportionnelle}} à l'intensité $I$ ; le coefficient de proportionnalité est la {{résistance}}.",
+      "wordbank": true,
+      "distractors": ["inversement proportionnelle", "puissance"],
+      "points": 2,
+      "objectives": ["3A-U2-P04.O1"]
+    },
+    {
+      "key": "3A-U2-P04-Q06",
+      "type": "short",
+      "text": "Un conducteur ohmique est soumis à une tension $U = 12$ V et traversé par un courant $I = 0{,}4$ A. Calculez sa résistance en justifiant.",
+      "criteria": [
+        { "description": "Écrit la relation $R = \\frac{U}{I}$", "points": 1 },
+        { "description": "Fait l'application numérique : $R = 30$", "points": 1 },
+        { "description": "Donne l'unité ($\\Omega$)", "points": 1 }
+      ],
+      "modelAnswer": "$R = \\frac{U}{I} = \\frac{12}{0{,}4} = 30\\,\\Omega$",
+      "difficulty": "medium",
+      "objectives": ["3A-U2-P04.O2"]
+    }
+  ],
+  "exams": [
+    {
+      "title": "Test 3A – Loi d'Ohm – Sujet A",
+      "durationMin": 30,
+      "series": "3A-MOW-TEST",
+      "items": [
+        { "key": "3A-U2-P04-Q01", "points": 1 },
+        { "key": "3A-U2-P04-Q02", "points": 1 },
+        { "key": "3A-U2-P04-Q04", "points": 3 },
+        { "key": "3A-U2-P04-Q06", "points": 3 }
+      ]
+    },
+    {
+      "title": "Test 3A – Loi d'Ohm – Sujet B",
+      "durationMin": 30,
+      "series": "3A-MOW-TEST",
+      "items": [
+        { "key": "3A-U2-P04-Q03", "points": 2 },
+        { "key": "3A-U2-P04-Q02", "points": 1 },
+        { "key": "3A-U2-P04-Q05", "points": 2 },
+        { "key": "3A-U2-P04-Q06", "points": 3 }
+      ]
+    }
+  ]
+}

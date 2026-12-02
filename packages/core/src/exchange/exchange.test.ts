@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Question } from '../schema/question.ts';
-import { convertItem, parseQuestionFile, type ConvertContext } from './convert.ts';
+import { convertItem, examPositions, examRefs, markDuplicateKeys, parseQuestionFile, type ConvertContext } from './convert.ts';
+import { parseCurriculum, planCurriculum } from './curriculum.ts';
+import kitPack from './fixtures/kit-pack.json';
 import { questionDedupKey } from './dedup.ts';
 import { buildQuestionFile } from './export.ts';
 import { blockMarkup, formulasIn, inlineMarkup } from './markup.ts';
@@ -192,5 +194,97 @@ describe('AI instructions', () => {
       expect(items.every((i) => i.question)).toBe(true);
       expect(parsed.file.repairCount).toBe(0); // the example itself doubles its backslashes
     }
+  });
+});
+
+describe('keys, several exams and curriculum (kit files)', () => {
+  it('reads exams by key with points and series; the legacy exam takes every question', () => {
+    const r = parseQuestionFile(
+      JSON.stringify({
+        questions: [],
+        exam: { title: 'Ancien', durationMin: 40 },
+        exams: [
+          { title: ' Sujet  A ', durationMin: 30, series: '3A-MOW-TEST', items: [{ key: 'Q1', points: 2 }, 'Q2', { key: 'Q3' }] },
+          { title: 'Sujet B', items: [{ key: 'Q1', points: -1 }, { points: 2 }] },
+          { title: 'Vide', items: [] },
+          { durationMin: 20, items: [] },
+        ],
+      }),
+    );
+    if (!r.ok) throw new Error('parse');
+    expect(r.file.exam).toEqual({ title: 'Ancien', durationMin: 40 });
+    expect(r.file.ignoredExams).toBe(1);
+    expect(r.file.exams).toEqual([
+      { title: 'Ancien', durationMin: 40, series: null, items: null, problems: [] },
+      { title: 'Sujet A', durationMin: 30, series: '3A-MOW-TEST', items: [{ key: 'Q1', points: 2 }, { key: 'Q2', points: null }, { key: 'Q3', points: null }], problems: [] },
+      { title: 'Sujet B', durationMin: null, series: null, items: [], problems: [{ code: 'pointsInvalid', key: 'Q1', value: '-1' }, { code: 'itemInvalid', n: 2 }] },
+      { title: 'Vide', durationMin: null, series: null, items: [], problems: [{ code: 'noItems' }] },
+    ]);
+    // a file without the new fields reads as before
+    const old = parseQuestionFile('{"questions":[],"exam":{"title":"Contrôle"}}');
+    expect(old.ok && old.file).toMatchObject({ exam: { title: 'Contrôle', durationMin: null }, exams: [{ title: 'Contrôle', items: null }], curriculum: [], curriculumIssues: [] });
+  });
+
+  it('keys: kept on each question, a repeated key refuses the later question', () => {
+    const items = [
+      convertItem({ key: 'K1', type: 'truefalse', text: 'a', answer: true }, 1, ctx()),
+      convertItem({ key: 'k1', type: 'truefalse', text: 'b', answer: true }, 2, ctx()),
+      convertItem({ key: 7, type: 'truefalse', text: 'c', answer: false }, 3, ctx()),
+    ];
+    markDuplicateKeys(items);
+    expect(items.map((i) => i.key)).toEqual(['K1', 'k1', '7']);
+    expect(items[1]!.question).toBeNull();
+    expect(items[1]!.issues).toEqual([{ level: 'error', code: 'keyDuplicate', params: { key: 'k1', n: 1 } }]);
+  });
+
+  it('exam positions follow the keys; unknown or repeated keys are problems', () => {
+    const items = ['A', 'B', 'C'].map((key, i) => convertItem({ key, type: 'truefalse', text: key, answer: true }, i + 1, ctx()));
+    const exam = { title: 'T', durationMin: null, series: null, problems: [], items: [{ key: 'c', points: 2 }, { key: 'A', points: null }, { key: 'Z', points: null }, { key: 'A', points: 1 }] };
+    expect(examPositions(exam, items)).toEqual({
+      positions: [{ index: 2, points: 2 }, { index: 0, points: null }],
+      problems: [{ code: 'keyUnknown', key: 'Z' }, { code: 'keyRepeated', key: 'A' }],
+    });
+    expect(examPositions({ ...exam, items: null }, items).positions.map((p) => p.index)).toEqual([0, 1, 2]);
+  });
+
+  it('exam references: imported questions by rank, bank duplicates by id, excluded ones listed', () => {
+    const rows = [
+      { included: true, inBank: null, repeatOf: null },
+      { included: false, inBank: { id: 'old' }, repeatOf: null },
+      { included: false, inBank: null, repeatOf: null }, // unticked or in error
+      { included: true, inBank: null, repeatOf: null },
+      { included: false, inBank: null, repeatOf: 4 }, // same as question 4
+    ];
+    const r = examRefs([0, 1, 2, 3, 4].map((index) => ({ index, points: index === 3 ? 2 : null })), rows);
+    expect(r.items).toEqual([
+      { kind: 'new', index: 0, pointsOverride: null },
+      { kind: 'existing', questionId: 'old', pointsOverride: null },
+      { kind: 'new', index: 1, pointsOverride: 2 },
+      { kind: 'new', index: 1, pointsOverride: null },
+    ]);
+    expect(r.excluded).toEqual([3]);
+  });
+
+  it('the kit fixture reads without any error, its objectives resolved through its own curriculum', () => {
+    const parsed = parseQuestionFile(JSON.stringify(kitPack));
+    if (!parsed.ok) throw new Error('parse');
+    const f = parsed.file;
+    expect(f.curriculumIssues).toEqual([]);
+    expect(f.curriculum.map((c) => c.kind)).toEqual(['subject', 'unit', 'lesson', 'objective', 'objective']);
+    let n = 0;
+    const plan = planCurriculum([], f.curriculum, () => `node${++n}`);
+    expect(plan.conflicts).toEqual([]);
+    const objectives = new Map(f.curriculum.filter((c) => c.kind === 'objective').map((c) => [c.code.toLowerCase(), plan.codeToId.get(c.code.toLowerCase())!]));
+    const items = f.questions.map((q, i) => convertItem(q, i + 1, ctx({ objective: (c) => objectives.get(c.toLowerCase()) ?? null })));
+    markDuplicateKeys(items);
+    expect(items.flatMap((i) => i.issues)).toEqual([]);
+    expect(items.map((i) => i.type)).toEqual(['MCQ_SINGLE', 'TRUE_FALSE', 'MCQ_SINGLE', 'MATCHING', 'BLANKS', 'SHORT_ANSWER']);
+    expect(items[1]!.question!.objectiveIds).toEqual(['node4']); // "3a-u2-p04.o1", any letter case
+    expect(f.exams.map((e) => [e.title, e.series, e.items?.length])).toEqual([
+      ["Test 3A – Loi d'Ohm – Sujet A", '3A-MOW-TEST', 4],
+      ["Test 3A – Loi d'Ohm – Sujet B", '3A-MOW-TEST', 4],
+    ]);
+    for (const e of f.exams) expect(examPositions(e, items).problems).toEqual([]);
+    expect(parseCurriculum(kitPack.curriculum).entries).toHaveLength(5);
   });
 });

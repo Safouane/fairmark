@@ -99,7 +99,10 @@
   function saveConfig() {
     clearTimeout(configTimer);
     configTimer = setTimeout(() => {
-      if (config) void run(async () => updateExam(await app.db, id, { title, config: $state.snapshot(config!) as ExamConfig }));
+      if (!config) return;
+      const next = $state.snapshot(config) as ExamConfig;
+      next.series = next.series?.replace(/\s+/g, ' ').trim().slice(0, 64) || null;
+      void run(async () => updateExam(await app.db, id, { title, config: next }));
     }, 300);
   }
 
@@ -225,6 +228,10 @@
           <label class="check"><input type="checkbox" bind:checked={config.settings.shuffleItems} onchange={saveConfig} /> {t('builder.shuffleItems')}</label>
           <label class="check"><input type="checkbox" bind:checked={config.settings.shuffleOptions} onchange={saveConfig} /> {t('builder.shuffleOptions')}</label>
           <label class="check"><input type="checkbox" bind:checked={config.settings.pairMode} onchange={saveConfig} /> {t('builder.pairMode')}</label>
+          <label class="field" title={t('builder.seriesHint')}>
+            <span>{t('builder.series')}</span>
+            <input class="input" maxlength="64" value={config.series ?? ''} oninput={(e) => (config!.series = e.currentTarget.value)} onchange={saveConfig} placeholder="3A-MOW-TEST" />
+          </label>
         </section>
 
         {#if hasOpen}

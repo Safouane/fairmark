@@ -1,7 +1,7 @@
 import { newId } from '@fairmark/core/ids';
 import { submissionIntact } from '@fairmark/core/exam';
-import { gradeSubmission } from '@fairmark/core/grading';
-import { sha256Hex } from '@fairmark/core/log';
+import { gradeSubmission, paperAnswers, PAPER_FORMAT, round2, sameMark, storedPaperMark, type PaperAnswer, type PaperIssue, type PaperMark } from '@fairmark/core/grading';
+import { canonicalize, sha256Hex } from '@fairmark/core/log';
 import { Submission, type ExamSnapshot } from '@fairmark/core/schema';
 import type { ScoredSubmission } from '@fairmark/core/analytics';
 import type { Store } from '../store.ts';
@@ -423,4 +423,222 @@ export async function collectionChecklist(db: Store, examId: string, classId: st
     [examId, classId],
   );
   return rows.map((r) => ({ studentId: r.id, orderNumber: r.order_number === null ? null : Number(r.order_number), lastName: r.last_name, firstName: r.first_name, submissionId: r.sub }));
+}
+
+// ── Exams sat on paper ─────────────────────────────────────────────────────────────────────
+
+/** Paper submissions carry this record as `raw`; its sha256 fills the UNIQUE `file_sha256`. */
+const PAPER_RAW = `json_extract(s.raw, '$.format') = '${PAPER_FORMAT}'`;
+
+export type PaperRejection = 'conflict' | 'invalid' | 'unknown_student' | 'duplicate';
+
+export interface PaperSaveReport {
+  created: number;
+  updated: number;
+  unchanged: number;
+  rejected: { studentId: string; reason: PaperRejection; detail?: string; issues?: PaperIssue[] }[];
+  /** Submission of each student saved (created or updated). */
+  submissions: Record<string, string>;
+}
+
+/**
+ * Records the marks of an exam sat on paper, one row per student, in one transaction. A new row
+ * becomes a submission (`device = 'paper'`) whose answers are already graded (`auto_points`), so
+ * they never go to the AI. Saving again changes only the cells that differ and keeps teacher
+ * overrides. A student who handed in an answer file for this version is refused (conflict).
+ * Every change is logged (`paper.marks_saved`) with the old and new mark.
+ */
+export async function savePaperMarks(db: Store, versionId: string, rows: { studentId: string; marks: Record<string, unknown> }[]): Promise<PaperSaveReport> {
+  const version = await getExamVersion(db, versionId);
+  if (!version) throw new RepoError('not_found', 'Exam version not found', 'err.notFound');
+  const items = new Map(version.snapshot.items.map((i) => [i.pos, i]));
+  const report: PaperSaveReport = { created: 0, updated: 0, unchanged: 0, rejected: [], submissions: {} };
+
+  const ready: { studentId: string; answers: PaperAnswer[] }[] = [];
+  const seen = new Set<string>();
+  for (const r of rows) {
+    if (seen.has(r.studentId)) {
+      report.rejected.push({ studentId: r.studentId, reason: 'duplicate' });
+      continue;
+    }
+    seen.add(r.studentId);
+    const { answers, issues } = paperAnswers(version.snapshot, r.marks);
+    if (issues.length) report.rejected.push({ studentId: r.studentId, reason: 'invalid', detail: issues.map((i) => `${i.pos}:${i.code}`).join(', '), issues });
+    else ready.push({ studentId: r.studentId, answers });
+  }
+
+  await db.write(async (tx) => {
+    const ids = JSON.stringify(ready.map((r) => r.studentId));
+    const known = new Set((await db.select<{ id: string }>('SELECT id FROM students WHERE id IN (SELECT value FROM json_each(?))', [ids])).map((r) => r.id));
+    const subs = new Map<string, { id: string; paper: boolean; sha: string }>();
+    for (const s of await db.select<{ id: string; student_id: string; paper: number; file_sha256: string }>(
+      `SELECT s.id, ss.student_id, (${PAPER_RAW}) AS paper, s.file_sha256 FROM submissions s JOIN submission_students ss ON ss.submission_id = s.id
+        WHERE s.exam_version_id = ? AND ss.student_id IN (SELECT value FROM json_each(?))`,
+      [versionId, ids],
+    ))
+      subs.set(s.student_id, { id: s.id, paper: Number(s.paper) === 1, sha: s.file_sha256 });
+
+    const now = new Date().toISOString();
+    const created: { studentId: string; submissionId: string; points: number; marks: Record<string, PaperMark> }[] = [];
+    const changed: { studentId: string; pos: number; from: PaperMark | null; to: PaperMark }[] = [];
+    const evidence: string[] = [];
+    for (const r of ready) {
+      if (!known.has(r.studentId)) {
+        report.rejected.push({ studentId: r.studentId, reason: 'unknown_student' });
+        continue;
+      }
+      const existing = subs.get(r.studentId);
+      if (existing && !existing.paper) {
+        report.rejected.push({ studentId: r.studentId, reason: 'conflict', detail: existing.id });
+        continue;
+      }
+      if (!existing) {
+        const id = newId();
+        const raw = canonicalize({ format: PAPER_FORMAT, submissionId: id, examVersionId: versionId, studentId: r.studentId, createdAt: now });
+        const sha = sha256Hex(raw);
+        tx.exec('INSERT INTO submissions (id, exam_version_id, file_sha256, raw, duration_s, device, received_at) VALUES (?, ?, ?, ?, 0, ?, ?)', [id, versionId, sha, raw, 'paper', now]);
+        tx.exec('INSERT INTO submission_students (submission_id, student_id) VALUES (?, ?)', [id, r.studentId]);
+        for (const a of r.answers)
+          tx.exec('INSERT INTO answers (id, submission_id, item_position, response, max_points, auto_points, status) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+            newId(),
+            id,
+            a.pos,
+            a.response === null ? null : JSON.stringify(a.response),
+            a.max,
+            a.points,
+            a.status,
+          ]);
+        created.push({ studentId: r.studentId, submissionId: id, points: round2(r.answers.reduce((s, a) => s + a.points, 0)), marks: Object.fromEntries(r.answers.map((a) => [String(a.pos), a.mark])) });
+        evidence.push(sha);
+        report.created++;
+        report.submissions[r.studentId] = id;
+        continue;
+      }
+      // Saved before: compare cell by cell.
+      const stored = await db.select<{ id: string; item_position: number; response: string | null; auto_points: number | null; status: string }>(
+        'SELECT id, item_position, response, auto_points, status FROM answers WHERE submission_id = ?',
+        [existing.id],
+      );
+      const byPos = new Map(stored.map((a) => [Number(a.item_position), a]));
+      let touched = false;
+      for (const a of r.answers) {
+        const old = byPos.get(a.pos);
+        const item = items.get(a.pos)!;
+        const response = a.response === null ? null : JSON.stringify(a.response);
+        if (!old) {
+          tx.exec('INSERT INTO answers (id, submission_id, item_position, response, max_points, auto_points, status) VALUES (?, ?, ?, ?, ?, ?, ?)', [newId(), existing.id, a.pos, response, a.max, a.points, a.status]);
+          changed.push({ studentId: r.studentId, pos: a.pos, from: null, to: a.mark });
+          touched = true;
+          continue;
+        }
+        const from = storedPaperMark(item, { response: old.response === null ? null : JSON.parse(old.response), autoPoints: old.auto_points, status: old.status });
+        if (sameMark(from, a.mark) && Number(old.auto_points) === a.points) continue;
+        // A teacher override stays in place (and keeps its status).
+        tx.exec('UPDATE answers SET response = ?, auto_points = ?, status = CASE WHEN override_points IS NULL THEN ? ELSE status END WHERE id = ?', [response, a.points, a.status, old.id]);
+        changed.push({ studentId: r.studentId, pos: a.pos, from, to: a.mark });
+        touched = true;
+      }
+      report.submissions[r.studentId] = existing.id;
+      if (touched) {
+        report.updated++;
+        evidence.push(existing.sha);
+      } else report.unchanged++;
+    }
+
+    if (created.length || changed.length) {
+      tx.log({
+        kind: 'paper.marks_saved',
+        entity: `exam_version:${versionId}`,
+        payload: { created, changed, ...(report.rejected.length ? { rejected: report.rejected.map((r) => ({ studentId: r.studentId, reason: r.reason })) } : {}) },
+        evidence,
+      });
+    }
+  });
+  return report;
+}
+
+export interface PaperGridRow {
+  studentId: string;
+  orderNumber: number | null;
+  lastName: string;
+  firstName: string;
+  /** Nothing yet, marks typed from paper, or an answer file received (read-only here). */
+  source: 'none' | 'paper' | 'file';
+  submissionId: string | null;
+  /** Saved marks by item position (paper rows only). */
+  marks: Record<string, PaperMark>;
+  /** Positions with a teacher override (the override, not the mark, counts). */
+  overridden: number[];
+}
+
+/** One class against one exam version: who has marks, and which. Students in class-list order. */
+export async function getPaperGrid(db: Store, versionId: string, classId: string): Promise<{ snapshot: ExamSnapshot; rows: PaperGridRow[] } | null> {
+  const version = await getExamVersion(db, versionId);
+  if (!version) return null;
+  const items = new Map(version.snapshot.items.map((i) => [i.pos, i]));
+  const students = await db.select<{ id: string; order_number: number | null; last_name: string; first_name: string; sub: string | null; paper: number | null }>(
+    `SELECT st.id, st.order_number, st.last_name, st.first_name, x.id AS sub, x.paper
+       FROM students st
+       LEFT JOIN (SELECT ss.student_id, s.id, (${PAPER_RAW}) AS paper FROM submissions s JOIN submission_students ss ON ss.submission_id = s.id WHERE s.exam_version_id = ?) x ON x.student_id = st.id
+      WHERE st.class_id = ? AND st.archived_at IS NULL
+      ORDER BY st.order_number IS NULL, st.order_number, st.last_name, st.first_name`,
+    [versionId, classId],
+  );
+  const paperSubs = students.filter((s) => s.sub && Number(s.paper) === 1).map((s) => s.sub!);
+  const answers = await db.select<{ submission_id: string; item_position: number; response: string | null; auto_points: number | null; status: string; override_points: number | null }>(
+    'SELECT submission_id, item_position, response, auto_points, status, override_points FROM answers WHERE submission_id IN (SELECT value FROM json_each(?))',
+    [JSON.stringify(paperSubs)],
+  );
+  const bySub = new Map<string, typeof answers>();
+  for (const a of answers) bySub.set(a.submission_id, [...(bySub.get(a.submission_id) ?? []), a]);
+  const seen = new Set<string>();
+  const rows: PaperGridRow[] = [];
+  for (const s of students) {
+    if (seen.has(s.id)) continue;
+    seen.add(s.id);
+    const paper = !!s.sub && Number(s.paper) === 1;
+    const marks: Record<string, PaperMark> = {};
+    const overridden: number[] = [];
+    for (const a of paper ? (bySub.get(s.sub!) ?? []) : []) {
+      const item = items.get(Number(a.item_position));
+      if (!item) continue;
+      marks[String(item.pos)] = storedPaperMark(item, { response: a.response === null ? null : JSON.parse(a.response), autoPoints: a.auto_points, status: a.status });
+      if (a.override_points !== null) overridden.push(item.pos);
+    }
+    rows.push({
+      studentId: s.id,
+      orderNumber: s.order_number === null ? null : Number(s.order_number),
+      lastName: s.last_name,
+      firstName: s.first_name,
+      source: !s.sub ? 'none' : paper ? 'paper' : 'file',
+      submissionId: s.sub,
+      marks,
+      overridden: overridden.sort((a, b) => a - b),
+    });
+  }
+  return { snapshot: version.snapshot, rows };
+}
+
+// ── Series (parallel papers) ───────────────────────────────────────────────────────────────
+
+export type SeriesResultRow = ResultRow & { examId: string; examTitle: string };
+
+/**
+ * Results of several exams of one series as one list (each student sat one paper). A student
+ * found in two of the exams is returned in `duplicates`: the merged export is refused then.
+ */
+export function mergeSeriesResults(parts: { examId: string; title: string; rows: ResultRow[] }[]): { rows: SeriesResultRow[]; duplicates: { studentId: string; name: string; exams: string[] }[] } {
+  const rows: SeriesResultRow[] = [];
+  const where = new Map<string, { name: string; exams: Set<string> }>();
+  for (const p of parts)
+    for (const r of p.rows) {
+      rows.push({ ...r, examId: p.examId, examTitle: p.title });
+      for (const s of r.students) {
+        const w = where.get(s.id) ?? { name: `${s.lastName} ${s.firstName}`, exams: new Set<string>() };
+        w.exams.add(p.title);
+        where.set(s.id, w);
+      }
+    }
+  const duplicates = [...where.entries()].filter(([, w]) => w.exams.size > 1).map(([studentId, w]) => ({ studentId, name: w.name, exams: [...w.exams] }));
+  return { rows: rows.sort((a, b) => b.on20 - a.on20), duplicates };
 }

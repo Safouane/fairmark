@@ -1,7 +1,7 @@
 import DOMPurify from 'dompurify';
 import katex from 'katex';
 import { unzipSync } from 'fflate';
-import { convertItem, inlineSvgName, parseQuestionFile, questionDedupKey, type ConvertedItem, type ImportIssue, type ParsedQuestionFile } from '@fairmark/core/exchange';
+import { convertItem, inlineSvgName, markDuplicateKeys, parseQuestionFile, questionDedupKey, type ConvertedItem, type ImportIssue, type ParsedQuestionFile } from '@fairmark/core/exchange';
 import { sha256Hex } from '@fairmark/core/log';
 import { base64ToBytes, bytesToBase64, MEDIA_MAX_INPUT_BYTES, sniffImageMime } from '@fairmark/core/media';
 import type { Lang } from '@fairmark/core/schema';
@@ -223,13 +223,17 @@ function formulaIssues(item: ConvertedItem): ImportIssue[] {
 /** Converts every question and decides what is ticked: valid, not a duplicate. */
 export function checkAll(file: ParsedQuestionFile, ctx: CheckContext): ImportRow[] {
   const keys = new Map<string, number>();
-  return file.questions.map((raw, i) => {
-    const item = convertItem(raw, i + 1, {
+  const items = file.questions.map((raw, i) =>
+    convertItem(raw, i + 1, {
       lang: file.language ?? ctx.lang,
       image: (name) => ctx.images.get(name)?.sha256 ?? ctx.images.get(name.toLowerCase())?.sha256 ?? null,
       objective: (code) => ctx.objectives.get(code.trim().toLowerCase()) ?? null,
       sanitize,
-    });
+    }),
+  );
+  // Exams refer to questions by key: a key used twice names the first question only.
+  markDuplicateKeys(items);
+  return items.map((item, i) => {
     item.issues.push(...formulaIssues(item));
     let inBank: ImportRow['inBank'] = null;
     let repeatOf: number | null = null;

@@ -1,11 +1,15 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { convertItem, parseQuestionFile, type ConvertContext } from '@fairmark/core/exchange';
+import { convertItem, examPositions, examRefs, markDuplicateKeys, parseQuestionFile, planCurriculum, questionDedupKey, type ConvertContext, type RowDecision } from '@fairmark/core/exchange';
+import { newId } from '@fairmark/core/ids';
+import { sha256Hex } from '@fairmark/core/log';
 import { migrate } from '../migrate.ts';
 import { NodeSqliteDriver } from '../node-driver.ts';
 import { Store } from '../store.ts';
 import { createBank } from './banks.ts';
-import { createNode } from './curriculum.ts';
-import { getExam, publishExam } from './exams.ts';
+import { createNode, flattenObjectives, listCurriculum, listCurriculumNodes } from './curriculum.ts';
+import { getExam, getExamVersion, listExams, publishExam } from './exams.ts';
 import { exportBankFile, importQuestionFile, objectiveCodeIndex, questionDedupIndex } from './exchange.ts';
 import { putMedia } from './media.ts';
 import { getQuestion, listQuestions, saveQuestion } from './questions.ts';
@@ -175,6 +179,131 @@ describe('question files', () => {
     const r = await importQuestionFile(db, { bank: { name: 'Divers' }, bankNames: items.map((i) => i.bank), questions: items.map((i) => i.question!), source: { name: 'banques.json', sha256: '2'.repeat(64) }, skipped: { errors: 0, duplicates: 0, unticked: 0 } });
     expect(r.createdBanks).toEqual(['Algèbre']); // "Divers" is not needed, "géométrie" is reused
     expect((await listQuestions(db, { bankId: theirs })).items.map((q) => q.snippet)).toEqual(['G1']);
+    expect(await db.verifyLog()).toMatchObject({ ok: true });
+  });
+});
+
+// ── Kit files: curriculum, keys, several exams of one series ─────────────────────────────────
+
+const KIT = readFileSync(join(import.meta.dirname, '../../../core/src/exchange/fixtures/kit-pack.json'), 'utf8');
+const count = async (table: string) => Number((await db.select<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`))[0]!.n);
+
+/** What the import screen does with a file: plan the curriculum, check the questions, resolve the exams. */
+async function prepareKit(text: string) {
+  const parsed = parseQuestionFile(text);
+  if (!parsed.ok) throw new Error('parse');
+  const f = parsed.file;
+  const plan = planCurriculum(await listCurriculumNodes(db), f.curriculum, () => newId());
+  const codes = await objectiveCodeIndex(db);
+  for (const c of f.curriculum) if (c.kind === 'objective') codes.set(c.code.toLowerCase(), plan.codeToId.get(c.code.toLowerCase())!);
+  const ctx: ConvertContext = { lang: 'fr', image: () => null, objective: (c) => codes.get(c.toLowerCase()) ?? null, sanitize: (h) => h };
+  const items = f.questions.map((q, i) => convertItem(q, i + 1, ctx));
+  markDuplicateKeys(items);
+  const index = await questionDedupIndex(db);
+  const first = new Map<string, number>();
+  const rows: RowDecision[] = items.map((it, i) => {
+    if (!it.question) return { included: false, inBank: null, repeatOf: null };
+    const key = questionDedupKey(it.question.stemHtml, it.question.payload);
+    const inBank = index.get(key) ?? null;
+    const repeatOf = !inBank ? (first.get(key) ?? null) : null;
+    if (!inBank && repeatOf === null) first.set(key, i + 1);
+    return { included: !inBank && repeatOf === null, inBank, repeatOf };
+  });
+  const exams = f.exams.map((e) => {
+    const { positions, problems } = examPositions(e, items);
+    const refs = examRefs(positions, rows);
+    return { exam: { title: e.title, durationMin: e.durationMin, lang: 'fr' as const, series: e.series, items: refs.items }, problems, excluded: refs.excluded };
+  });
+  return { f, plan, items, rows, questions: items.filter((_, i) => rows[i]!.included).map((it) => it.question!), exams };
+}
+
+const importKit = (k: Awaited<ReturnType<typeof prepareKit>>) =>
+  importQuestionFile(db, {
+    bank: { name: k.f.bank! },
+    questions: k.questions,
+    exams: k.exams.map((e) => e.exam),
+    curriculum: { create: k.plan.create, rename: k.plan.rename },
+    source: { name: 'kit-pack.json', sha256: sha256Hex(KIT) },
+    skipped: { errors: 0, duplicates: k.rows.filter((r) => !r.included).length, unticked: 0 },
+  });
+
+describe('kit files', () => {
+  it('imports curriculum, questions and two exams of a series in one transaction', async () => {
+    const before = await count('activity_log');
+    const k = await prepareKit(KIT);
+    expect(k.items.flatMap((i) => i.issues)).toEqual([]); // no error, no unknown objective
+    expect(k.exams.map((e) => [e.problems, e.excluded])).toEqual([[[], []], [[], []]]);
+    const r = await importKit(k);
+
+    expect(r.curriculum).toEqual({ created: 5, renamed: 0 });
+    expect(await count('curriculum_nodes')).toBe(5);
+    expect(r.questionIds).toHaveLength(6);
+    expect(r.examIds).toHaveLength(2);
+    const o1 = flattenObjectives(await listCurriculum(db)).find((o) => o.code === '3A-U2-P04.O1')!;
+    expect(o1.path).toBe("Physique-Chimie 3APIC › Électricité › La loi d'Ohm");
+    expect((await getQuestion(db, r.questionIds[1]!))!.question.objectiveIds).toEqual([o1.id]);
+
+    const [a, b] = await Promise.all(r.examIds.map((id) => getExam(db, id)));
+    expect([a!.title, a!.config.series, a!.config.durationMin]).toEqual(["Test 3A – Loi d'Ohm – Sujet A", '3A-MOW-TEST', 30]);
+    expect(b!.config.series).toBe('3A-MOW-TEST');
+    // points from the file; an override only where they differ from the question's own points
+    expect(a!.items.map((i) => [i.points, i.pointsOverride])).toEqual([[1, null], [1, null], [3, 3], [3, null]]);
+    expect(b!.items.map((i) => i.questionId)).toEqual([r.questionIds[2], r.questionIds[1], r.questionIds[4], r.questionIds[5]]);
+    expect((await listExams(db)).map((e) => e.series)).toEqual(['3A-MOW-TEST', '3A-MOW-TEST']);
+
+    const log = (await db.readLog(before + 1)).map((e) => e.kind);
+    expect(log.filter((k) => k === 'curriculum.node_created')).toHaveLength(5);
+    expect(log.filter((k) => k === 'exam.created')).toHaveLength(2);
+    expect(log.at(-1)).toBe('questions.imported');
+    expect((await db.readLog(before + 1)).find((e) => e.kind === 'curriculum.node_created')!.payload).toMatchObject({ code: '3APIC', fromFile: 'kit-pack.json' });
+    expect(await db.verifyLog()).toMatchObject({ ok: true });
+
+    // the series stays on the draft: a published snapshot (and its hash) does not carry it
+    const v = await publishExam(db, a!.id);
+    const stored = (await getExamVersion(db, v.id))!;
+    expect('series' in stored.snapshot).toBe(false);
+    expect(stored.snapshot.items.map((i) => i.points)).toEqual([1, 1, 3, 3]);
+  });
+
+  it('importing the same file again creates nothing new', async () => {
+    await importKit(await prepareKit(KIT));
+    const counts = await Promise.all(['curriculum_nodes', 'questions', 'exams', 'exam_items', 'banks'].map(count));
+    const again = await prepareKit(KIT);
+    expect(again.plan.create).toEqual([]);
+    expect(again.plan.conflicts).toEqual([]);
+    expect(again.questions).toEqual([]);
+    expect(again.exams.every((e) => e.exam.items.every((i) => i.kind === 'existing'))).toBe(true);
+    const r = await importKit(again);
+    expect(r).toMatchObject({ questionIds: [], examIds: [], examId: null, createdBanks: [], curriculum: { created: 0, renamed: 0 } });
+    expect(r.skippedExams.map((e) => e.series)).toEqual(['3A-MOW-TEST', '3A-MOW-TEST']);
+    expect(await Promise.all(['curriculum_nodes', 'questions', 'exams', 'exam_items', 'banks'].map(count))).toEqual(counts);
+    expect(await db.verifyLog()).toMatchObject({ ok: true });
+  });
+
+  it('renames curriculum titles only when asked', async () => {
+    await importKit(await prepareKit(KIT));
+    const renamed = await prepareKit(KIT.replace('"title": "Électricité"', '"title": "Électricité (U2)"'));
+    expect(renamed.plan.rename).toMatchObject([{ code: '3A-U2', from: 'Électricité', to: 'Électricité (U2)' }]);
+    const r = await importQuestionFile(db, { bank: { name: 'x' }, questions: [], curriculum: renamed.plan, source: { name: 'k.json', sha256: '3'.repeat(64) }, skipped: { errors: 0, duplicates: 0, unticked: 0 } });
+    expect(r.curriculum).toEqual({ created: 0, renamed: 1 });
+    expect((await listCurriculumNodes(db)).find((n) => n.code === '3A-U2')!.title).toBe('Électricité (U2)');
+    expect((await db.readLog()).at(-2)).toMatchObject({ kind: 'curriculum.node_updated', payload: { from: { title: 'Électricité' }, to: { title: 'Électricité (U2)' }, fromFile: 'k.json' } });
+  });
+
+  it('a bad reference or a curriculum conflict rolls everything back', async () => {
+    const k = await prepareKit(KIT);
+    const length = (await db.status()).length;
+    const broken = { ...k, exams: [k.exams[0]!, { ...k.exams[1]!, exam: { ...k.exams[1]!.exam, items: [...k.exams[1]!.exam.items, { kind: 'new' as const, index: 99, pointsOverride: null }] } }] };
+    await expect(importKit(broken)).rejects.toMatchObject({ key: 'import.err.examReference' });
+    expect(await Promise.all(['curriculum_nodes', 'questions', 'exams', 'banks'].map(count))).toEqual([0, 0, 0, 0]);
+    expect((await db.status()).length).toBe(length);
+
+    // someone adds "3APIC" by hand after the file was checked: the planned node now clashes
+    await createNode(db, { parentId: null, kind: 'subject', title: 'PC', code: '3apic' });
+    const length2 = (await db.status()).length;
+    await expect(importKit(k)).rejects.toMatchObject({ key: 'import.err.curriculum' });
+    expect(await Promise.all(['curriculum_nodes', 'questions', 'exams'].map(count))).toEqual([1, 0, 0]);
+    expect((await db.status()).length).toBe(length2);
     expect(await db.verifyLog()).toMatchObject({ ok: true });
   });
 });

@@ -1,6 +1,6 @@
 import type { ItemStats } from '@fairmark/core/analytics';
 import type { ExamSnapshot } from '@fairmark/core/schema';
-import type { ExamDetail, ResultRow } from '@fairmark/db';
+import type { ResultRow } from '@fairmark/db';
 import { prefs, t } from '#lib/prefs.svelte.ts';
 import { saveBinaryFile } from '#lib/platform/save-file.ts';
 
@@ -8,8 +8,11 @@ const XLSX = { name: 'Excel', extensions: ['xlsx'] };
 const safe = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '').replace(/\s+/g, '_').slice(0, 100);
 const sheetName = (s: string) => s.replace(/[\\/?*[\]:]/g, '-').slice(0, 31) || 'Classe';
 
+/** Rows of a merged series carry the exam (paper) each student sat. */
+type Row = ResultRow & { examTitle?: string };
+
 /** One row per student (pair submissions give each partner the same mark), sorted by class then order number. */
-function perStudent(rows: ResultRow[]) {
+function perStudent(rows: Row[]) {
   return rows
     .flatMap((r) => r.students.map((s) => ({ ...s, r })))
     .sort((a, b) => a.className.localeCompare(b.className) || (a.orderNumber ?? 9999) - (b.orderNumber ?? 9999) || a.lastName.localeCompare(b.lastName));
@@ -23,8 +26,12 @@ async function newWorkbook() {
   return wb;
 }
 
-/** Results workbook: marks per class (one sheet each) and the item analysis. */
-export async function exportResultsWorkbook(exam: ExamDetail, rows: ResultRow[], items: ItemStats[], snapshot: ExamSnapshot | null): Promise<boolean> {
+/**
+ * Results workbook: marks per class (one sheet each) and the item analysis. `exam` is the exam,
+ * or the series when the rows of several parallel papers are merged (they then name their paper).
+ */
+export async function exportResultsWorkbook(exam: { title: string }, rows: Row[], items: ItemStats[], snapshot: ExamSnapshot | null): Promise<boolean> {
+  const merged = rows.some((r) => r.examTitle);
   const wb = await newWorkbook();
   const rtl = prefs.lang === 'ar';
   const byClass = new Map<string, ReturnType<typeof perStudent>>();
@@ -43,6 +50,7 @@ export async function exportResultsWorkbook(exam: ExamDetail, rows: ResultRow[],
       { header: t('results.pendingCol'), key: 'pending', width: 12 },
       { header: t('results.duration'), key: 'duration', width: 10 },
       { header: 'v', key: 'v', width: 4 },
+      ...(merged ? [{ header: t('results.exam'), key: 'exam', width: 30 }] : []),
     ];
     ws.getRow(1).font = { bold: true };
     for (const s of list)
@@ -55,8 +63,9 @@ export async function exportResultsWorkbook(exam: ExamDetail, rows: ResultRow[],
         points: s.r.points,
         max: s.r.max,
         pending: s.r.pending || '',
-        duration: Math.round(s.r.durationS / 60),
+        duration: s.r.device === 'paper' ? '' : Math.round(s.r.durationS / 60),
         v: s.r.versionN,
+        exam: s.r.examTitle ?? '',
       });
     ws.getColumn('on20').numFmt = '0.00';
   }
@@ -87,7 +96,7 @@ export async function exportResultsWorkbook(exam: ExamDetail, rows: ResultRow[],
  * class-list order. Massar's own notes template differs by year and subject, so this is a
  * sheet to copy from, not a file Massar imports directly.
  */
-export async function exportMassarSheet(exam: ExamDetail, rows: ResultRow[]): Promise<boolean> {
+export async function exportMassarSheet(exam: { title: string }, rows: Row[]): Promise<boolean> {
   const wb = await newWorkbook();
   const byClass = new Map<string, ReturnType<typeof perStudent>>();
   for (const s of perStudent(rows)) byClass.set(s.className, [...(byClass.get(s.className) ?? []), s]);

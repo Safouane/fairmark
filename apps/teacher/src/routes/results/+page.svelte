@@ -12,6 +12,7 @@
     listCurriculum,
     listExams,
     listResults,
+    mergeSeriesResults,
     scoredSubmissions,
     type ChecklistRow,
     type ClassSummary,
@@ -27,6 +28,7 @@
   import Radio from '@lucide/svelte/icons/radio';
   import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
   import Printer from '@lucide/svelte/icons/printer';
+  import ClipboardPen from '@lucide/svelte/icons/clipboard-pen';
   import { app } from '#lib/app-state.svelte.ts';
   import { inbox } from '#lib/inbox.svelte.ts';
   import AiGradingPanel from '#lib/components/AiGradingPanel.svelte';
@@ -153,11 +155,26 @@
     }
   }
 
+  // Parallel papers of one series (A/B…): their marks can be exported as one list.
+  const series = $derived(exam?.config.series ?? null);
+  const seriesExams = $derived(series ? exams.filter((e) => e.series?.toLowerCase() === series.toLowerCase()) : []);
+  let mergeSeries = $state(false);
+
   async function exportXlsx(kind: 'results' | 'massar') {
     if (!exam) return;
     busy = true;
     try {
-      const ok = kind === 'results' ? await exportResultsWorkbook(exam, rows, items, snapshot) : await exportMassarSheet(exam, rows);
+      let ok: boolean;
+      if (mergeSeries && series && seriesExams.length > 1) {
+        const db = await app.db;
+        const parts = await Promise.all(seriesExams.map(async (e) => ({ examId: e.id, title: e.title, rows: await listResults(db, e.id) })));
+        const merged = mergeSeriesResults(parts);
+        if (merged.duplicates.length) {
+          toasts.show(t('results.seriesDuplicate', { list: merged.duplicates.map((d) => `${d.name} (${d.exams.join(' / ')})`).join(', ') }), { tone: 'error', ms: 12_000 });
+          return;
+        }
+        ok = kind === 'results' ? await exportResultsWorkbook({ title: series }, merged.rows, [], null) : await exportMassarSheet({ title: series }, merged.rows);
+      } else ok = kind === 'results' ? await exportResultsWorkbook(exam, rows, items, snapshot) : await exportMassarSheet(exam, rows);
       if (ok) toasts.show(t('results.exported'), { tone: 'success' });
     } catch (err) {
       toasts.show(errorMessage(err), { tone: 'error' });
@@ -243,7 +260,11 @@
       <span class="grow"></span>
       <button class="btn" disabled={!rows.length || busy} onclick={() => exportXlsx('results')}><FileSpreadsheet size={16} /> {t('results.exportExcel')}</button>
       <button class="btn" disabled={!rows.length || busy} onclick={() => exportXlsx('massar')} title={t('results.massarHint')}><FileSpreadsheet size={16} /> {t('results.exportMassar')}</button>
+      {#if seriesExams.length > 1}
+        <label class="check" title={t('results.massarHint')}><input type="checkbox" bind:checked={mergeSeries} /> {t('results.mergeSeries', { series: series ?? '', n: seriesExams.length })}</label>
+      {/if}
       {#if examId}<a class="btn" href="/results/print?exam={examId}&v={versionId}"><Printer size={16} /> {t('results.print')}</a>{/if}
+      {#if examId && versionId}<a class="btn" href="/results/paper?exam={examId}&v={versionId}&class={classId}"><ClipboardPen size={16} /> {t('results.paper')}</a>{/if}
     </div>
     {#if inbox.error}<p class="err" role="alert">{inbox.error}</p>{/if}
     <p class="hint">{t('results.inboxHint')}</p>
@@ -307,10 +328,11 @@
                       <td class="num tabular strong">{r.on20.toFixed(2)}</td>
                       <td class="num tabular">{r.points} / {r.max}</td>
                       <td>
+                        {#if r.device === 'paper'}<span class="badge">{t('results.paperBadge')}</span>{/if}
                         {#if r.pending}<span class="badge warn">{t('results.pending', { n: r.pending })}</span>{/if}
                         {#if r.overridden}<span class="badge">{t('results.overridden', { n: r.overridden })}</span>{/if}
                       </td>
-                      <td class="num tabular">{dur(r.durationS)}</td>
+                      <td class="num tabular">{r.device === 'paper' ? '–' : dur(r.durationS)}</td>
                       <td class="num tabular" class:alert={r.focusLost >= 3}>{r.focusLost}</td>
                     </tr>
                   {/each}

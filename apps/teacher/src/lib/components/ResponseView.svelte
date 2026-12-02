@@ -6,16 +6,29 @@
   import { richHtml } from '#lib/rich-html.ts';
   import { t } from '#lib/prefs.svelte.ts';
 
-  /** A student's answer, shown next to what was expected. Student text is always rendered as text. */
-  let { item, response }: { item: SnapshotItem; response: unknown } = $props();
+  /**
+   * A student's answer, shown next to what was expected. Student text is always rendered as text.
+   * `paper`: a copy marked from paper, whose points and criteria are stored as `{ paper: mark }`.
+   */
+  let { item, response, paper = false }: { item: SnapshotItem; response: unknown; paper?: boolean } = $props();
 
   const p = $derived(item.payload);
   const asRecord = (r: unknown): Record<string, string> => (r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, string>) : {});
   const chosen = $derived(Array.isArray(response) ? (response as string[]) : typeof response === 'string' ? [response] : []);
   const pairByToken = $derived(Object.fromEntries(Object.entries(item.matchTokens ?? {}).map(([pairId, tk]) => [tk, pairId])));
+  const paperMark = $derived(
+    paper && response && typeof response === 'object' && 'paper' in response ? ((response as { paper: { points?: number; criteria?: Record<string, number> } }).paper ?? null) : null,
+  );
 </script>
 
-{#if response === undefined || response === null || (typeof response === 'string' && !response.trim())}
+{#if paperMark?.criteria}
+  <p class="paper">{t('results.paperCriteria')}</p>
+  <ul class="crit">
+    {#each item.rubric ?? [] as c (c.id)}<li dir="auto">{c.description} — <span class="tabular">{paperMark.criteria[c.id] ?? 0} / {c.points}</span></li>{/each}
+  </ul>
+{:else if paperMark}
+  <p class="paper">{t('results.paperMark', { points: paperMark.points ?? 0 })}</p>
+{:else if response === undefined || response === null || (typeof response === 'string' && !response.trim())}
   <p class="none">{t('results.noAnswer')}</p>
 {:else if p.type === 'MCQ_SINGLE' || p.type === 'MCQ_MULTI' || p.type === 'TRUE_FALSE'}
   <ul class="opts">
@@ -64,9 +77,15 @@
 {/if}
 
 <style>
-  .none {
+  .none,
+  .paper {
     color: var(--text-muted);
     font-style: italic;
+  }
+  .crit {
+    margin: 0;
+    padding-inline-start: var(--space-5);
+    font-size: var(--text-sm);
   }
   .opts,
   .blanks {

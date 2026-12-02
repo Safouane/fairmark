@@ -2,10 +2,11 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { SvelteMap } from 'svelte/reactivity';
-  import { aiInstructions, type ImportIssue, type ParsedQuestionFile } from '@fairmark/core/exchange';
+  import { aiInstructions, examPositions, examRefs, planCurriculum, type CurriculumConflict, type CurriculumIssue, type CurriculumPlan, type ExamProblem, type ImportIssue, type ParsedQuestionFile } from '@fairmark/core/exchange';
   import type { MessageKey } from '@fairmark/core/i18n';
+  import { newId } from '@fairmark/core/ids';
   import { mediaIdsInHtml } from '@fairmark/core/media';
-  import { flattenObjectives, importQuestionFile, listBanks, listCurriculum, objectiveCodeIndex, putMedia, questionDedupIndex, type Bank, type ExamEntry } from '@fairmark/db';
+  import { flattenObjectives, importQuestionFile, listBanks, listCurriculum, listCurriculumNodes, listExams, objectiveCodeIndex, putMedia, questionDedupIndex, type Bank, type ExamEntry, type ExamSummary } from '@fairmark/db';
   import { parseQuestionFile } from '@fairmark/core/exchange';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Copy from '@lucide/svelte/icons/copy';
@@ -59,6 +60,12 @@
   let codeIndex = new Map<string, string>();
   let dedup = new Map<string, { id: string; bankId: string }>();
 
+  // Curriculum and exams of the file (kit files: several exams of one series, questions by key)
+  let curPlan = $state.raw<CurriculumPlan | null>(null);
+  let renameTitles = $state(false);
+  let existingExams = $state.raw<ExamSummary[]>([]);
+  const examTicks = new SvelteMap<number, boolean>();
+
   $effect(() => {
     void app.revision;
     void (async () => {
@@ -98,7 +105,17 @@
     progress = null;
     try {
       const db = await app.db;
-      const [codes, index, bankList] = await Promise.all([objectiveCodeIndex(db), questionDedupIndex(db), listBanks(db)]);
+      const [codes, index, bankList, nodes, examList] = await Promise.all([objectiveCodeIndex(db), questionDedupIndex(db), listBanks(db), listCurriculumNodes(db), listExams(db)]);
+      // Curriculum of the file: node ids are allocated now, so questions linked to new objectives resolve.
+      const plan = planCurriculum(nodes, parsed.file.curriculum, () => newId());
+      for (const c of parsed.file.curriculum) {
+        const id = plan.codeToId.get(c.code.toLowerCase());
+        if (c.kind === 'objective' && id) codes.set(c.code.toLowerCase(), id);
+      }
+      curPlan = plan;
+      renameTitles = false;
+      existingExams = examList;
+      examTicks.clear();
       codeIndex = codes;
       dedup = index;
       banks = bankList;
@@ -183,6 +200,40 @@
   const needsDefault = $derived(!perQuestion || rows.some((r, i) => included(i) && !r.item.bank));
   const missingNames = $derived([...new Set(rows.flatMap((r) => r.item.missingImages))]);
 
+  // ── Curriculum and exams of the file ────────────────────────────────────────────────────
+  /** Only the old single `exam` block: its title and duration stay editable as before. */
+  const legacyOnly = $derived(!!file && file.exams.length <= 1 && (file.exams[0]?.items ?? null) === null);
+  const curBlocked = $derived(!!file && (file.curriculumIssues.length > 0 || (curPlan?.conflicts.length ?? 0) > 0));
+  const curChanges = $derived((curPlan?.create.length ?? 0) + (renameTitles ? (curPlan?.rename.length ?? 0) : 0));
+  const sameExam = (a: { title: string; series: string | null }, b: { title: string; series: string | null }) => a.title.toLowerCase() === b.title.toLowerCase() && (a.series ?? '').toLowerCase() === (b.series ?? '').toLowerCase();
+  const examViews = $derived.by(() => {
+    if (!file) return [];
+    const decisions = rows.map((r, i) => ({ included: included(i), inBank: r.inBank, repeatOf: r.repeatOf }));
+    const converted = rows.map((r) => r.item);
+    return file.exams.map((exam) => {
+      const { positions, problems } = examPositions(exam, converted);
+      const refs = examRefs(positions, decisions);
+      // A keyed exam is all or nothing: one of its questions left out, and it is not created.
+      const excluded = exam.items ? refs.excluded : [];
+      const points = positions.reduce((s, p) => s + (p.points ?? rows[p.index]?.item.question?.points ?? 0), 0);
+      const exists = existingExams.find((x) => sameExam(x, exam)) ?? null;
+      return { exam, problems, excluded, items: refs.items, points: Math.round(points * 100) / 100, exists, usable: !problems.length && !excluded.length && refs.items.length > 0 };
+    });
+  });
+  const examOn = (k: number) => !!examViews[k]?.usable && (examTicks.get(k) ?? !examViews[k]!.exists);
+  const nExams = $derived(legacyOnly ? (makeExam ? 1 : 0) : examViews.filter((_, k) => examOn(k)).length);
+  const curIssueText = (i: CurriculumIssue) => t(`import.cur.issue.${i.code}` as MessageKey, { index: i.index, ...i.params });
+  const kindName = (k: string) => (['subject', 'unit', 'lesson', 'objective'].includes(k) ? t(`curr.kind.${k as 'subject'}`) : k);
+  const conflictText = (c: CurriculumConflict) =>
+    c.reason === 'kind'
+      ? t('import.cur.kind', { code: c.code, existing: kindName(c.existing), file: kindName(c.file) })
+      : c.reason === 'parent'
+        ? t('import.cur.parent', { code: c.code, existing: c.existing ?? '—', file: c.file ?? '—' })
+        : c.reason === 'parentUnknown'
+          ? t('import.cur.parentUnknown', { code: c.code, parent: c.parent })
+          : t('import.cur.parentKind', { code: c.code, kind: kindName(c.kind), parent: c.parent, parentKind: kindName(c.parentKind) });
+  const problemText = (p: ExamProblem) => t(`import.exams.problem.${p.code}` as MessageKey, p as unknown as Record<string, string | number>);
+
   const issueText = (i: ImportIssue) => t(`import.issue.${i.code}` as MessageKey, i.params);
   const snippetOf = (r: ImportRow) => {
     const raw = file?.questions[r.item.index - 1] as Record<string, unknown> | undefined;
@@ -239,11 +290,14 @@
         if (position.has(i)) items.push({ kind: 'new', index: position.get(i)! });
         else if (r.inBank && r.item.question) items.push({ kind: 'existing', questionId: r.inBank.id });
       });
+      const lang = file.language ?? prefs.lang;
       const result = await importQuestionFile(db, {
         bank: bankChoice && !perQuestion ? { id: bankChoice } : { name: newBankName.trim() || t('import.pasted') },
         bankNames: perQuestion ? keep.map(({ r }) => r.item.bank) : undefined,
         questions: keep.map(({ r }) => r.item.question!),
-        exam: makeExam && examTitle.trim() ? { title: examTitle, durationMin: examDuration, lang: file.language ?? prefs.lang, items } : null,
+        exam: legacyOnly && makeExam && examTitle.trim() ? { title: examTitle, durationMin: examDuration, lang, items } : null,
+        exams: legacyOnly ? [] : examViews.filter((_, k) => examOn(k)).map((v) => ({ title: v.exam.title, durationMin: v.exam.durationMin, lang, series: v.exam.series, items: v.items })),
+        curriculum: curPlan ? { create: curPlan.create, rename: renameTitles ? curPlan.rename : [] } : null,
         source: { name: source.name, sha256: source.sha256 },
         skipped: {
           errors: counts.errors,
@@ -254,7 +308,17 @@
       await app.changed();
       const bankName = bankChoice && !perQuestion ? (banks.find((b) => b.id === bankChoice)?.name ?? '') : newBankName.trim();
       const usedBanks = perQuestion ? new Set(keep.map(({ r }) => (r.item.bank ?? '').toLowerCase())).size : 1;
-      if (result.examId) {
+      if (result.curriculum.created || result.curriculum.renamed) toasts.show(t('import.doneCurriculum', result.curriculum), { tone: 'success', ms: 8000 });
+      if (result.skippedExams.length) toasts.show(t('import.examsSkipped', { list: result.skippedExams.map((e) => e.title).join(' · ') }), { ms: 10_000 });
+      if (result.examIds.length > 1) {
+        toasts.show(t('import.doneExams', { n: keep.length, e: result.examIds.length }), { tone: 'success', ms: 8000 });
+        goto('/exams');
+      } else if (result.examId && !legacyOnly) {
+        toasts.show(t('import.doneExams', { n: keep.length, e: 1 }), { tone: 'success', ms: 8000 });
+        goto(`/exams/${result.examId}`);
+      } else if (!keep.length && !result.examId && (result.curriculum.created || result.curriculum.renamed)) {
+        goto('/planner');
+      } else if (result.examId) {
         toasts.show(t('import.doneExam', { n: keep.length, title: examTitle.trim() }), { tone: 'success', ms: 8000 });
         goto(`/exams/${result.examId}`);
       } else {
@@ -268,7 +332,13 @@
     }
   }
 
-  const canImport = $derived(!busy && (nIncluded > 0 || (makeExam && counts.duplicates > 0)) && (!needsDefault || (bankChoice !== '' && !perQuestion) || newBankName.trim() !== '') && (!makeExam || examTitle.trim() !== ''));
+  const canImport = $derived(
+    !busy &&
+      !curBlocked &&
+      (nIncluded > 0 || (legacyOnly ? makeExam && counts.duplicates > 0 : nExams > 0) || curChanges > 0) &&
+      ((nIncluded === 0 && nExams === 0) || !needsDefault || (bankChoice !== '' && !perQuestion) || newBankName.trim() !== '') &&
+      (!legacyOnly || !makeExam || examTitle.trim() !== ''),
+  );
 
   function onKey(e: KeyboardEvent) {
     if (stage !== 'review' || (e.target as HTMLElement).closest('input, textarea, select, button')) return;
@@ -375,18 +445,62 @@
           <input class="input" bind:value={newBankName} />
         </label>
       {/if}
-      <label class="check exam-check"><input type="checkbox" bind:checked={makeExam} /> {t('import.exam')}</label>
-      {#if makeExam}
-        <label class="field grow-field">
-          <span>{t('import.examTitle')}</span>
-          <input class="input" bind:value={examTitle} />
-        </label>
-        <label class="field small">
-          <span>{t('import.duration')}</span>
-          <input class="input" type="number" min="1" max="600" bind:value={examDuration} />
-        </label>
+      {#if legacyOnly}
+        <label class="check exam-check"><input type="checkbox" bind:checked={makeExam} /> {t('import.exam')}</label>
+        {#if makeExam}
+          <label class="field grow-field">
+            <span>{t('import.examTitle')}</span>
+            <input class="input" bind:value={examTitle} />
+          </label>
+          <label class="field small">
+            <span>{t('import.duration')}</span>
+            <input class="input" type="number" min="1" max="600" bind:value={examDuration} />
+          </label>
+        {/if}
       {/if}
     </div>
+
+    {#if curPlan && (file.curriculum.length || file.curriculumIssues.length)}
+      <section class="block" aria-labelledby="cur-title">
+        <h2 id="cur-title">{t('import.cur.title')}</h2>
+        <p class="muted">{t('import.cur.summary', { created: curPlan.create.length, existing: curPlan.existing.length })}</p>
+        {#if curBlocked}
+          <p class="problem" role="alert"><CircleAlert size={16} aria-hidden="true" /> {t('import.cur.blocked')}</p>
+          <ul class="issues">
+            {#each file.curriculumIssues as i, k (k)}<li class="error"><span class="bidi">{curIssueText(i)}</span></li>{/each}
+            {#each curPlan.conflicts as c, k (k)}<li class="error"><span class="bidi">{conflictText(c)}</span></li>{/each}
+          </ul>
+        {/if}
+        {#if curPlan.rename.length}
+          <label class="check"><input type="checkbox" bind:checked={renameTitles} /> {t('import.cur.rename', { n: curPlan.rename.length })}</label>
+          <ul class="renames">
+            {#each curPlan.rename as r (r.id)}<li class="bidi">{t('import.cur.renameItem', { code: r.code, from: r.from, to: r.to })}</li>{/each}
+          </ul>
+        {/if}
+      </section>
+    {/if}
+
+    {#if !legacyOnly && file.exams.length}
+      <section class="block" aria-labelledby="exams-title">
+        <h2 id="exams-title">{t('import.exams.title')}</h2>
+        {#if file.ignoredExams}<p class="warn"><TriangleAlert size={16} aria-hidden="true" /> {t('import.exams.ignored', { n: file.ignoredExams })}</p>{/if}
+        <ul class="exam-list">
+          {#each examViews as v, k (k)}
+            <li>
+              <label class="check">
+                <input type="checkbox" checked={examOn(k)} disabled={!v.usable} onchange={(e) => examTicks.set(k, e.currentTarget.checked)} />
+                <span class="bidi strong">{v.exam.title}</span>
+              </label>
+              <span class="muted tabular">{t('import.exams.meta', { n: v.items.length, pts: v.points, min: v.exam.durationMin ?? 55 })}</span>
+              {#if v.exam.series}<span class="badge">{t('import.exams.series', { series: v.exam.series })}</span>{/if}
+              {#if v.exists}<span class="muted">{t('import.exams.exists')}</span>{/if}
+              {#each v.problems as p, j (j)}<span class="err-text bidi">{problemText(p)}</span>{/each}
+              {#if v.excluded.length}<span class="err-text">{t('import.exams.excluded', { list: v.excluded.join(', ') })}</span>{/if}
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
 
     <div class="bar">
       <div class="filters" role="tablist" aria-label={t('bank.filters')}>
@@ -459,7 +573,7 @@
 
     <footer class="foot">
       <button class="btn primary" disabled={!canImport} onclick={runImport}>
-        {busy ? t('import.importing') : makeExam ? t('import.goExam', { n: nIncluded }) : t('import.go', { n: nIncluded })}
+        {busy ? t('import.importing') : !legacyOnly && nExams ? t('import.goExams', { n: nIncluded, e: nExams }) : legacyOnly && makeExam ? t('import.goExam', { n: nIncluded }) : t('import.go', { n: nIncluded })}
       </button>
     </footer>
   {/if}
@@ -744,6 +858,50 @@
   }
   .issues li.warning {
     border-color: var(--warning);
+  }
+  .block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+  }
+  .block h2 {
+    font-size: var(--text-md, var(--text-base));
+  }
+  .renames,
+  .exam-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .renames {
+    color: var(--text-muted);
+    padding-inline-start: var(--space-5);
+  }
+  .exam-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+  .strong {
+    font-weight: 600;
+  }
+  .badge {
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0 var(--space-2);
+    font-size: var(--text-xs);
+  }
+  .err-text {
+    color: var(--danger);
   }
   .foot {
     display: flex;

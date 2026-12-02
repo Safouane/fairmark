@@ -1,15 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { analyzeItems, scoreStats } from '@fairmark/core/analytics';
+import { analyzeItems, objectiveMastery, scoreStats } from '@fairmark/core/analytics';
 import { sealSubmission } from '@fairmark/core/exam';
+import { sha256Hex } from '@fairmark/core/log';
 import { SUBMISSION_FORMAT, type ExamSnapshot } from '@fairmark/core/schema';
 import { migrate } from '../migrate.ts';
 import { NodeSqliteDriver } from '../node-driver.ts';
 import { Store } from '../store.ts';
+import { countPendingAi } from './ai.ts';
 import { createBank } from './banks.ts';
+import { createNode } from './curriculum.ts';
 import { createExam, getExamVersion, publishExam, setExamItems } from './exams.ts';
 import { saveQuestion } from './questions.ts';
 import { importRoster, listClasses, listStudents } from './roster.ts';
-import { collectionChecklist, deleteSubmission, getSubmission, importSubmissions, listResults, overrideAnswer, scoredSubmissions } from './submissions.ts';
+import { collectionChecklist, deleteSubmission, getPaperGrid, getSubmission, importSubmissions, listResults, mergeSeriesResults, overrideAnswer, savePaperMarks, scoredSubmissions } from './submissions.ts';
 
 let driver: NodeSqliteDriver;
 let db: Store;
@@ -212,4 +215,134 @@ describe('performance', () => {
     expect(rows).toHaveLength(500);
     expect(rows[0]!.on20).toBe(20);
   }, 60_000);
+});
+
+describe('marks of exams sat on paper', () => {
+  async function paperExam() {
+    const subject = await createNode(db, { parentId: null, kind: 'subject', title: 'PC' });
+    const unit = await createNode(db, { parentId: subject, kind: 'unit', title: 'Électricité' });
+    const objective = await createNode(db, { parentId: unit, kind: 'objective', title: "Loi d'Ohm", code: 'O1' });
+    const bankId = await createBank(db, { name: 'Papier' });
+    const qa = (await saveQuestion(db, { bankId, question: { stemHtml: '<p>U = ?</p>', points: 2, difficulty: 'MEDIUM', objectiveIds: [objective], payload: { type: 'MCQ_SINGLE', options: [{ id: 'x', html: 'RI', correct: true }, { id: 'y', html: 'R/I', correct: false }, { id: 'z', html: 'I/R', correct: false }] } } })).id;
+    const qb = (
+      await saveQuestion(db, {
+        bankId,
+        question: { stemHtml: '<p>Calculer R</p>', points: 3, difficulty: 'MEDIUM', objectiveIds: [objective], payload: { type: 'SHORT_ANSWER' }, rubric: [{ id: 'c1', description: 'relation', points: 1 }, { id: 'c2', description: 'calcul', points: 2 }] },
+      })
+    ).id;
+    const id = await createExam(db, { title: 'Test papier', config: { series: 'S1' } });
+    await setExamItems(db, id, [{ questionId: qa }, { questionId: qb }]);
+    const v = await publishExam(db, id);
+    return { examId: id, versionId: v.id, objective, snap: (await getExamVersion(db, v.id))!.snapshot };
+  }
+
+  it('creates graded copies that never go to the AI, and feeds results and analytics', async () => {
+    const p = await paperExam();
+    const [s0, s1, s2] = students as [string, string, string];
+    const report = await savePaperMarks(db, p.versionId, [
+      { studentId: s0, marks: { 1: { choice: 'a' }, 2: { criteria: { c1: 1, c2: 2 } } } },
+      { studentId: s1, marks: { 1: { choice: 'B' }, 2: { points: 1.5 } } },
+      { studentId: s2, marks: { 1: { blank: true }, 2: { points: 9 } } },
+    ]);
+    expect(report).toMatchObject({ created: 2, updated: 0, unchanged: 0 });
+    expect(report.rejected).toMatchObject([{ studentId: s2, reason: 'invalid', issues: [{ pos: 2, code: 'range' }] }]);
+
+    const rows = await listResults(db, p.examId);
+    expect(rows.map((r) => [r.students[0]!.id, r.points, r.max, r.on20, r.pending, r.device])).toEqual([
+      [s0, 5, 5, 20, 0, 'paper'],
+      [s1, 1.5, 5, 6, 0, 'paper'],
+    ]);
+    expect(await countPendingAi(db, p.versionId)).toBe(0);
+
+    const subs = await db.select<{ raw: string; file_sha256: string; device: string }>('SELECT raw, file_sha256, device FROM submissions');
+    for (const s of subs) {
+      expect(JSON.parse(s.raw)).toMatchObject({ format: 'fairmark-paper/1', examVersionId: p.versionId });
+      expect(sha256Hex(s.raw)).toBe(s.file_sha256);
+    }
+    const last = (await db.readLog()).at(-1)!;
+    expect(last).toMatchObject({ kind: 'paper.marks_saved', entity: `exam_version:${p.versionId}`, payload: { created: [{ studentId: s0, points: 5 }, { studentId: s1, points: 1.5 }], changed: [] } });
+    expect([...last.evidence].sort()).toEqual(subs.map((s) => s.file_sha256).sort());
+
+    // the ticked option counts in the distractor analysis, the objective gets its mastery
+    const scored = await scoredSubmissions(db, p.versionId);
+    const [item1] = analyzeItems(p.snap, scored);
+    expect(item1!.options!.map((o) => [o.id, o.picked])).toEqual([['x', 1], ['y', 1], ['z', 0]]);
+    expect(item1!.answeredRate).toBe(1);
+    expect(objectiveMastery(p.snap, scored)).toMatchObject([{ objectiveId: p.objective, mean: 0.65 }]);
+    expect(scoreStats(scored)).toMatchObject({ count: 2, mean: 13 });
+    expect((await getSubmission(db, report.submissions[s0]!))!.answers.map((a) => [a.status, a.finalPoints])).toEqual([['graded', 2], ['graded', 3]]);
+  });
+
+  it('saving again changes only the cells that differ, keeps overrides and logs each change', async () => {
+    const p = await paperExam();
+    const [s0, s1] = students as [string, string];
+    const first = await savePaperMarks(db, p.versionId, [
+      { studentId: s0, marks: { 1: { choice: 'a' }, 2: { points: 3 } } },
+      { studentId: s1, marks: { 1: { choice: 'b' }, 2: { points: 1.5 } } },
+    ]);
+    const answer1 = (await getSubmission(db, first.submissions[s1]!))!.answers[0]!;
+    await overrideAnswer(db, answer1.id, 1, 'Raisonnement juste malgré la case');
+    const length = (await db.status()).length;
+
+    const again = await savePaperMarks(db, p.versionId, [
+      { studentId: s0, marks: { 1: { choice: 'A' }, 2: { points: 3 } } },
+      { studentId: s1, marks: { 1: { choice: 'a' }, 2: { points: 2 } } },
+    ]);
+    expect(again).toMatchObject({ created: 0, updated: 1, unchanged: 1, rejected: [] });
+    expect(again.submissions[s1]).toBe(first.submissions[s1]);
+    const log = await db.readLog(length + 1);
+    expect(log.map((e) => e.kind)).toEqual(['paper.marks_saved']);
+    expect(log[0]!.payload).toMatchObject({
+      created: [],
+      changed: [
+        { studentId: s1, pos: 1, from: { choice: 'b' }, to: { choice: 'a' } },
+        { studentId: s1, pos: 2, from: { points: 1.5 }, to: { points: 2 } },
+      ],
+    });
+    const after = (await getSubmission(db, first.submissions[s1]!))!.answers;
+    expect(after.map((a) => [a.autoPoints, a.overridePoints, a.finalPoints, a.status])).toEqual([[2, 1, 1, 'reviewed'], [2, null, 2, 'graded']]);
+
+    const grid = (await getPaperGrid(db, p.versionId, classId))!;
+    expect(grid.rows.map((r) => [r.orderNumber, r.source])).toEqual([[1, 'paper'], [2, 'paper'], [3, 'none']]);
+    expect(grid.rows[1]).toMatchObject({ marks: { 1: { choice: 'a' }, 2: { points: 2 } }, overridden: [1] });
+
+    // nothing changed: nothing written
+    const length2 = (await db.status()).length;
+    expect(await savePaperMarks(db, p.versionId, [{ studentId: s0, marks: grid.rows[0]!.marks }])).toMatchObject({ unchanged: 1 });
+    expect((await db.status()).length).toBe(length2);
+    expect(await db.verifyLog()).toMatchObject({ ok: true });
+  });
+
+  it('a student who handed in an answer file is a conflict', async () => {
+    const p = await paperExam();
+    const [s0, s1, s2] = students as [string, string, string];
+    snapshot = p.snap;
+    expect((await importSubmissions(db, [await file([s2], { '1': 'x', '2': 'R = U/I = 30' })])).counts.imported).toBe(1);
+    const report = await savePaperMarks(db, p.versionId, [
+      { studentId: s2, marks: { 1: { choice: 'a' }, 2: { points: 3 } } },
+      { studentId: s0, marks: { 1: { blank: true }, 2: { blank: true } } },
+      { studentId: s0, marks: { 1: { blank: true }, 2: { points: 1 } } },
+      { studentId: 'nobody', marks: { 1: { blank: true }, 2: { blank: true } } },
+      { studentId: s1, marks: { 1: { choice: 'a' } } },
+    ]);
+    expect(report.created).toBe(1);
+    expect(report.rejected.map((r) => [r.studentId, r.reason])).toEqual([
+      [s0, 'duplicate'],
+      [s1, 'invalid'],
+      [s2, 'conflict'],
+      ['nobody', 'unknown_student'],
+    ]);
+    const grid = (await getPaperGrid(db, p.versionId, classId))!;
+    expect(grid.rows.map((r) => r.source)).toEqual(['paper', 'none', 'file']);
+    expect(grid.rows[0]!.marks).toEqual({ 1: { blank: true }, 2: { blank: true } });
+  });
+
+  it('merges the results of a series, refusing a student found in two papers', () => {
+    const row = (id: string, on20: number) => ({ submissionId: `s-${id}`, examVersionId: 'v', versionN: 1, students: [{ id, lastName: id, firstName: 'x', className: 'TC-3', orderNumber: 1, massarCode: null }], points: on20, max: 20, on20, pending: 0, overridden: 0, durationS: 0, receivedAt: '', device: 'paper', focusLost: 0 });
+    const ok = mergeSeriesResults([{ examId: 'A', title: 'Sujet A', rows: [row('a', 12)] }, { examId: 'B', title: 'Sujet B', rows: [row('b', 15)] }]);
+    expect(ok.rows.map((r) => [r.students[0]!.id, r.examTitle])).toEqual([['b', 'Sujet B'], ['a', 'Sujet A']]);
+    expect(ok.duplicates).toEqual([]);
+    const bad = mergeSeriesResults([{ examId: 'A', title: 'Sujet A', rows: [row('a', 12)] }, { examId: 'B', title: 'Sujet B', rows: [row('a', 15)] }]);
+    expect(bad.duplicates).toEqual([{ studentId: 'a', name: 'a x', exams: ['Sujet A', 'Sujet B'] }]);
+  });
 });

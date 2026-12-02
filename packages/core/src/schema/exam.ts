@@ -46,11 +46,16 @@ export const ExamSettings = z.object({
 });
 export type ExamSettings = z.infer<typeof ExamSettings>;
 
-/** Editable exam configuration (stored on the draft, copied into each published snapshot). */
+/**
+ * Editable exam configuration (stored on the draft; mode, duration, language, settings and AI are
+ * copied into each published snapshot, `series` is not, so it never changes a snapshot hash).
+ */
 export const ExamConfig = z.object({
   mode: ExamMode.default('BLIND'),
   durationMin: z.number().int().positive().max(600).default(55),
   lang: Lang.default('fr'),
+  /** Parallel papers of one test (A/B, OFF/SEC1…) share a series: their results can be exported merged. */
+  series: z.string().max(64).nullable().default(null),
   settings: ExamSettings.default({ shuffleItems: false, shuffleOptions: true, pairMode: false, view: 'paged' }),
   ai: AiConfig.default({ reviewBelowConfidence: 0.6, allowPartial: true, fullCreditThreshold: 0.8, feedback: 'CONCISE', modelId: null }),
 });
