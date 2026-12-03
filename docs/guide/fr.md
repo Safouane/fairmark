@@ -37,6 +37,7 @@ Fairmark fonctionne entièrement sur votre ordinateur, sans internet ni compte. 
 - **Banque de questions** : QCM (une ou plusieurs réponses), vrai/faux, appariement, texte à trous (saisie ou banque de mots), réponse courte, rédaction, code. Formules mathématiques et images sont possibles. Rattachez chaque question à un ou plusieurs objectifs.
 - **Examens → Nouvel examen** : ajoutez des questions, réglez la durée, le mode, la langue, le mélange, le travail en binôme et, pour les questions ouvertes, la correction par IA.
 - **Publier la version** fige l’examen : les fichiers distribués restent valables même si vous modifiez les questions ensuite.
+- **Série (sujets parallèles)** : donnez le même nom de série aux sujets A, B… d’un même devoir. Leurs notes pourront être exportées ensemble, une note par élève.
 - **Exporter pour** une classe produit un seul fichier `.html` à copier sur les postes des élèves. **Imprimer** donne une version papier.
 
 ### Importer des questions depuis un fichier (ou une IA)
@@ -48,6 +49,8 @@ Fairmark fonctionne entièrement sur votre ordinateur, sans internet ni compte. 
 3. L’aperçu montre chaque question telle qu’elle apparaîtra, formules comprises. Les questions avec une erreur sont décochées, avec la raison ; celles déjà présentes dans vos banques aussi. Choisissez la banque, et éventuellement un examen brouillon, puis **Importer**.
 
 Les formules dont l’IA a oublié de doubler les barres obliques inverses (`\frac` au lieu de `\\frac`) sont réparées et signalées. Une image absente reste un cadre « Image manquante » : ajoutez-la dans l’aperçu ou plus tard dans l’éditeur (**Choisir l’image…**) ; l’examen ne peut pas être publié avant. Les questions écrites par une IA sont des brouillons : relisez-les avant de publier.
+
+**Programme et plusieurs examens dans un fichier.** Un fichier peut aussi apporter une partie du programme (matière, unité, leçon, objectif, par code) et plusieurs examens, par exemple les sujets A et B d’une même série. L’aperçu montre alors **Programme apporté par le fichier** (éléments nouveaux, déjà présents, titres à mettre à jour) et **Examens brouillons à créer**. Si un code du fichier contredit votre programme (autre type, autre place), l’import est bloqué avec l’explication. Réimporter le même fichier ne crée rien de nouveau.
 
 **Exporter en JSON** produit le même format, images incluses : la banque ouverte, ou **toutes les banques** quand aucune n’est choisie. **Importer une banque…** recrée alors chaque banque sous son nom (une banque du même nom est complétée).
 
@@ -65,6 +68,18 @@ Les formules dont l’IA a oublié de doubler les barres obliques inverses (`\fr
 - **Ajuster** une note demande toujours un motif ; il figure dans le dossier d’inspection.
 - **Exports** : Excel (résultats et analyse) et **Notes pour Massar** (une feuille par classe, dans l’ordre de la liste).
 - **Analyse** : difficulté et discrimination de chaque question, distribution des notes, maîtrise de chaque objectif.
+- **Série** : si l’examen fait partie d’une série, cochez **Toute la série « … »** avant d’exporter : une seule liste, une note par élève, quel que soit le sujet qu’il a eu.
+
+### Copies papier
+
+Pour un examen passé sur papier, choisissez l’examen et la classe dans **Résultats**, puis **Copies papier** (l’examen doit être publié). Une grille montre une ligne par élève et une colonne par question ; tapez ce qui est écrit sur chaque copie :
+
+- un nombre : les points obtenus (`1,5` ou `1.5`, par quarts de point) ;
+- `-` : rien d’écrit ; `=` : tous les points ;
+- `a`, `b`, `c`… : la case cochée par l’élève (`a` = la 1re option de la question dans Fairmark) ; Fairmark corrige alors lui-même ;
+- sur une question à critères, **Entrée** ouvre les critères à cocher.
+
+**Entrée** ou les flèches passent à la case suivante. Les erreurs (note trop haute, case inconnue…) s’affichent sur la ligne. **Enregistrer** crée ou met à jour les copies, marquées **Papier** dans les résultats. Ces notes comptent dans l’analyse des questions et la maîtrise des objectifs, ne passent jamais par la correction par IA, et chaque saisie est inscrite au journal d’activité. Une note déjà ajustée à la main garde son ajustement.
 
 ### Correction des réponses ouvertes par IA
 

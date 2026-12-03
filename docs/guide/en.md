@@ -37,6 +37,7 @@ Fairmark runs entirely on your computer, with no internet and no account. This g
 - **Question bank**: MCQ (one or several answers), true/false, matching, fill in the blanks (typed or word bank), short answer, essay, code. Math formulas and images are supported. Link each question to one or more objectives.
 - **Exams → New exam**: add questions, set the duration, mode, language, shuffling, pair work and, for open questions, AI grading.
 - **Publish version** freezes the exam: files you hand out stay valid even if you edit questions later.
+- **Series (parallel papers)**: give papers A, B… of the same test the same series name. Their marks can then be exported together, one mark per student.
 - **Export for** a class produces a single `.html` file to copy to students' computers. **Print** gives a paper version.
 
 ### Importing questions from a file (or an AI)
@@ -48,6 +49,8 @@ Fairmark runs entirely on your computer, with no internet and no account. This g
 3. The preview shows each question as it will appear, formulas included. Questions with an error are unticked, with the reason; so are those already in your banks. Choose the bank, and optionally a draft exam, then **Import**.
 
 Formulas where the AI forgot to double the backslashes (`\frac` instead of `\\frac`) are repaired and reported. A missing image stays as a "Missing image" frame: add it in the preview or later in the editor (**Choose image…**); the exam cannot be published before. Questions written by an AI are drafts: read them over before publishing.
+
+**Curriculum and several exams in one file.** A file can also bring part of the curriculum (subject, unit, lesson, objective, by code) and several exams, for example papers A and B of one series. The preview then shows **Curriculum in the file** (new items, items already there, titles to update) and **Draft exams to create**. If a code in the file contradicts your curriculum (another type, another place), the import is blocked with the reason. Importing the same file again creates nothing new.
 
 **Export as JSON** writes the same format, images included: the open bank, or **all banks** when none is selected. **Import a bank…** then recreates each bank under its name (a bank with the same name is added to).
 
@@ -65,6 +68,18 @@ Formulas where the AI forgot to double the backslashes (`\frac` instead of `\\fr
 - **Adjusting** a grade always asks for a reason; it appears in the inspector dossier.
 - **Exports**: Excel (results and analysis) and **Marks for Massar** (one sheet per class, in list order).
 - **Analysis**: difficulty and discrimination of each question, grade distribution, mastery of each objective.
+- **Series**: when the exam belongs to a series, tick **Whole series "…"** before exporting: one list, one mark per student, whichever paper they sat.
+
+### Paper copies
+
+For an exam taken on paper, choose the exam and the class in **Results**, then **Paper copies** (the exam must be published). A grid shows one row per student and one column per question; type what is written on each copy:
+
+- a number: the points earned (`1.5` or `1,5`, in quarter points);
+- `-`: nothing written; `=`: full marks;
+- `a`, `b`, `c`…: the box the student ticked (`a` = the question's first option in Fairmark); Fairmark then grades it itself;
+- on a question with criteria, **Enter** opens the criteria to tick.
+
+**Enter** or the arrow keys move to the next cell. Problems (mark too high, unknown box…) show on the row. **Save** creates or updates the copies, labelled **Paper** in the results. These marks count in question analysis and objective mastery, never go through AI grading, and every entry is written to the activity log. A mark already adjusted by hand keeps its adjustment.
 
 ### AI grading of open answers
 
