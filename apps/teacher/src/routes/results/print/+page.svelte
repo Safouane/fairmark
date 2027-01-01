@@ -22,7 +22,8 @@
       exam = await getExam(db, e);
       rows = (await listResults(db, e)).filter((r) => !v || r.examVersionId === v);
       const ver = v ? await getExamVersion(db, v) : null;
-      const subs = v ? await scoredSubmissions(db, v) : [];
+      const versionIds = v ? [v] : [...new Set(rows.map((r) => r.examVersionId))];
+      const subs = (await Promise.all(versionIds.map((id) => scoredSubmissions(db, id)))).flat();
       stats = scoreStats(subs);
       items = ver ? analyzeItems(ver.snapshot, subs) : [];
     })();

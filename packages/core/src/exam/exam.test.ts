@@ -91,6 +91,9 @@ describe('student package', () => {
     const answers = { '2': { ma: tokens.ma!, fr: tokens.fr!, jp: tokens.jp! } };
     expect(untokenizeAnswers(s.items, answers)).toEqual({ '2': { ma: 'ma', fr: 'fr', jp: 'jp' } });
     expect(gradeSubmission(s, answers).items[1]!.points).toBe(4);
+    // submitting raw pair IDs directly must never bypass tokens
+    const forged = { '2': { ma: 'ma', fr: 'fr', jp: 'jp' } };
+    expect(gradeSubmission(s, forged).items[1]!.points).toBe(0);
   });
 
   it('includes the key only in IMMEDIATE mode', () => {
@@ -130,5 +133,6 @@ describe('sealed submissions', () => {
     expect(Submission.safeParse(sub).success).toBe(true);
     expect(submissionIntact(sub)).toBe(true);
     expect(submissionIntact({ ...sub, answers: { '1': 'b' } })).toBe(false);
+    expect(Submission.safeParse({ ...sub, students: ['s1', 's1'] }).success).toBe(false);
   });
 });

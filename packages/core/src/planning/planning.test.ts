@@ -55,7 +55,8 @@ describe('calendar', () => {
     expect(distribute(3, { yearStart, breaks, from: 7, weeks: [1, 2, 1] })).toEqual(['2026-W43', '2026-W45', '2026-W47']);
     expect(defaultYear('2026-11-14')).toEqual({ start: '2026-09-01', end: '2027-06-30' });
     expect(defaultYear('2027-03-02')).toEqual({ start: '2026-09-01', end: '2027-06-30' });
-    expect(localIsoDate(Date.parse('2026-11-14T23:30:00Z'), 'Africa/Casablanca')).toBe('2026-11-15');
+    expect(localIsoDate(Date.parse('2026-11-14T23:30:00Z'), 'Etc/GMT-1')).toBe('2026-11-15');
+    expect(localIsoDate(Date.parse('2026-07-14T23:30:00Z'), 'Africa/Casablanca')).toBe('2026-07-15');
   });
 });
 

@@ -220,7 +220,7 @@ const TYPE_ALIASES: Record<string, QuestionType> = {
 export function typeOf(v: unknown): QuestionType | null {
   if (typeof v !== 'string') return null;
   const k = v.trim().toLowerCase().replace(/[\s-]+/g, '_');
-  return TYPE_ALIASES[k] ?? (QuestionType.options as readonly string[]).find((t) => t.toLowerCase() === k) as QuestionType ?? null;
+  return (Object.hasOwn(TYPE_ALIASES, k) ? TYPE_ALIASES[k] : undefined) ?? ((QuestionType.options as readonly string[]).find((t) => t.toLowerCase() === k) as QuestionType) ?? null;
 }
 
 /** File type names, the reverse of the aliases (used by the export). */
@@ -278,7 +278,8 @@ export function convertItem(raw: unknown, index: number, ctx: ConvertContext): C
   let difficulty: 'EASY' | 'MEDIUM' | 'HARD' = 'MEDIUM';
   const d = firstDefined(q, 'difficulty', 'level');
   if (d !== undefined) {
-    const found = DIFFICULTY[norm(String(d))];
+    const dk = norm(String(d));
+    const found = Object.hasOwn(DIFFICULTY, dk) ? DIFFICULTY[dk] : undefined;
     if (found) difficulty = found;
     else warn('difficulty', { value: String(d) });
   }
@@ -293,7 +294,7 @@ export function convertItem(raw: unknown, index: number, ctx: ConvertContext): C
     const key = inner.trim();
     let accept: string[];
     if (blankMap) {
-      if (!(key in blankMap)) {
+      if (!Object.hasOwn(blankMap, key)) {
         blankIssues.add(`unknown:${key}`);
         return null;
       }
@@ -470,8 +471,12 @@ function fromExport(f: Record<string, unknown>, objectiveIds: string[], out: Con
   const clean = (h: unknown) => (typeof h === 'string' ? ctx.sanitize(h) : h);
   const payload = f.payload && typeof f.payload === 'object' ? structuredClone(f.payload as Record<string, unknown>) : null;
   if (payload) {
-    if (Array.isArray(payload.options)) payload.options = payload.options.map((o: Record<string, unknown>) => ({ ...o, html: clean(o.html) }));
-    if (Array.isArray(payload.pairs)) payload.pairs = payload.pairs.map((p: Record<string, unknown>) => ({ ...p, leftHtml: clean(p.leftHtml), rightHtml: clean(p.rightHtml) }));
+    if (Array.isArray(payload.options))
+      payload.options = payload.options.map((o: unknown) => (o && typeof o === 'object' ? { ...(o as Record<string, unknown>), html: clean((o as Record<string, unknown>).html) } : o));
+    if (Array.isArray(payload.pairs))
+      payload.pairs = payload.pairs.map((p: unknown) =>
+        p && typeof p === 'object' ? { ...(p as Record<string, unknown>), leftHtml: clean((p as Record<string, unknown>).leftHtml), rightHtml: clean((p as Record<string, unknown>).rightHtml) } : p,
+      );
   }
   let stemHtml = typeof f.stemHtml === 'string' ? ctx.sanitize(f.stemHtml) : '';
   stemHtml = stemHtml.replace(/<img\b[^>]*\bdata-media="([0-9a-f]{64})"[^>]*>/gi, (tag, sha: string) => {

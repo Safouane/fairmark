@@ -1,6 +1,7 @@
 //! The teacher's Ed25519 signing key, kept in Windows Credential Manager (not in the database),
 //! so a copied database file does not carry the key that signs dossiers and checkpoints.
 
+#[cfg(windows)]
 const TARGET: &str = "Fairmark/teacher-signing-key";
 
 #[cfg(windows)]
@@ -28,6 +29,10 @@ fn read_at(name: &str) -> Result<Option<String>, String> {
             return Ok(None); // not found (first run)
         }
         let c = &*cred;
+        if c.CredentialBlob.is_null() || c.CredentialBlobSize == 0 {
+            CredFree(cred as *const core::ffi::c_void);
+            return Ok(None);
+        }
         let bytes = std::slice::from_raw_parts(c.CredentialBlob, c.CredentialBlobSize as usize).to_vec();
         CredFree(cred as *const core::ffi::c_void);
         String::from_utf8(bytes).map(Some).map_err(|e| e.to_string())

@@ -107,9 +107,12 @@ export function verifyDossier(files: Record<string, Uint8Array>): DossierVerdict
   // 1. manifest
   let m: DossierManifest;
   try {
-    if (!files[MANIFEST]) throw new Error('missing');
+    if (!Object.hasOwn(files, MANIFEST)) throw new Error('missing');
     m = JSON.parse(text(MANIFEST)) as DossierManifest;
-    if (m.format !== DOSSIER_FORMAT || !Array.isArray(m.files) || !/^[0-9a-f]{64}$/.test(m.publicKey)) throw new Error('format');
+    const validHead = m.head && typeof m.head === 'object' && Number.isInteger(m.head.seq) && typeof m.head.hash === 'string' && typeof m.head.code === 'string';
+    const validScope = m.scope && typeof m.scope === 'object' && typeof m.scope.from === 'string' && typeof m.scope.to === 'string' && Array.isArray(m.scope.classes) && m.scope.classes.every((c) => typeof c === 'string');
+    const validFiles = Array.isArray(m.files) && m.files.every((f) => f && typeof f === 'object' && typeof f.path === 'string' && typeof f.sha256 === 'string');
+    if (m.format !== DOSSIER_FORMAT || !validFiles || !validHead || !validScope || typeof m.fingerprint !== 'string' || typeof m.signature !== 'string' || !/^[0-9a-f]{64}$/.test(m.publicKey)) throw new Error('format');
   } catch (err) {
     checks.push(fail('manifest', (err as Error).message === 'missing' ? 'manifest_missing' : 'manifest_invalid'));
     return verdict;
@@ -119,9 +122,9 @@ export function verifyDossier(files: Record<string, Uint8Array>): DossierVerdict
 
   // 2. every listed file, byte for byte; nothing unlisted
   const listed = new Set(m.files.map((f) => f.path));
-  const badFile = m.files.find((f) => !files[f.path] || sha256Hex(files[f.path]!) !== f.sha256);
+  const badFile = m.files.find((f) => !Object.hasOwn(files, f.path) || sha256Hex(files[f.path]!) !== f.sha256);
   const extra = Object.keys(files).find((p) => p !== MANIFEST && !listed.has(p) && !p.endsWith('/'));
-  if (badFile) checks.push(fail('files', files[badFile.path] ? 'file_changed' : 'file_missing', { path: badFile.path }));
+  if (badFile) checks.push(fail('files', Object.hasOwn(files, badFile.path) ? 'file_changed' : 'file_missing', { path: badFile.path }));
   else if (extra) checks.push(fail('files', 'file_unlisted', { path: extra }));
   else checks.push({ id: 'files', ok: true, detail: String(m.files.length) });
 
@@ -131,7 +134,7 @@ export function verifyDossier(files: Record<string, Uint8Array>): DossierVerdict
   // 4. the chain, from the first entry ever written
   let entries: LogEntry[] = [];
   try {
-    entries = files[LOG_FILE] ? parseJsonl(text(LOG_FILE)) : [];
+    entries = Object.hasOwn(files, LOG_FILE) ? parseJsonl(text(LOG_FILE)) : [];
   } catch {
     checks.push(fail('chain', 'log_unreadable'));
     return finish(verdict);
@@ -175,7 +178,7 @@ export function verifyDossier(files: Record<string, Uint8Array>): DossierVerdict
   const evidencePaths = m.files.map((f) => f.path).filter((p) => p.startsWith('evidence/'));
   const orphan = evidencePaths.find((p) => {
     const sha = p.slice('evidence/'.length).split('.')[0]!;
-    return !referenced.has(sha) || !files[p] || sha256Hex(files[p]!) !== sha;
+    return !referenced.has(sha) || !Object.hasOwn(files, p) || sha256Hex(files[p]!) !== sha;
   });
   verdict.evidence = { checked: evidencePaths.length, referencedNotIncluded: [...referenced].filter((h) => !evidencePaths.some((p) => p.startsWith(`evidence/${h}`))).length };
   checks.push(orphan ? fail('evidence', 'evidence_mismatch', { path: orphan }) : { id: 'evidence', ok: true, detail: String(evidencePaths.length) });

@@ -39,13 +39,17 @@ class Inbox {
     this.watching = true;
     this.error = null;
     await (await app.db).setMeta('inbox_watching', '1');
+    if (!this.watching) return;
     await this.scan();
+    if (!this.watching) return;
+    clearInterval(this.#timer);
     this.#timer = setInterval(() => void this.scan(), POLL_MS);
   }
 
   async stop() {
     this.watching = false;
     clearInterval(this.#timer);
+    this.#timer = undefined;
     await (await app.db).setMeta('inbox_watching', '0');
   }
 

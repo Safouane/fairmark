@@ -13,7 +13,9 @@ export function untokenizeAnswers(items: readonly SnapshotItem[], answers: Recor
     const given = a as Record<string, unknown>;
     for (const left of Object.keys(given)) {
       const tk = given[left];
-      if (typeof tk === 'string') converted[left] = back[tk] ?? tk;
+      if (typeof tk === 'string') {
+        converted[left] = Object.prototype.hasOwnProperty.call(back, tk) ? back[tk]! : '';
+      }
     }
     out[String(it.pos)] = converted;
   }

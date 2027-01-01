@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::{
     path::PathBuf,
-    sync::Mutex,
+    sync::{Arc, Mutex},
     time::{SystemTime, UNIX_EPOCH},
 };
 use tauri::{AppHandle, State};
@@ -23,7 +23,7 @@ PRAGMA synchronous = NORMAL;
 PRAGMA busy_timeout = 5000;";
 
 pub struct Database {
-    conn: Mutex<Connection>,
+    conn: Arc<Mutex<Connection>>,
     data_dir: PathBuf,
     db_path: PathBuf,
 }
@@ -33,11 +33,7 @@ impl Database {
         let db_path = data_dir.join("fairmark.db");
         let conn = Connection::open(&db_path)?;
         conn.execute_batch(CONNECTION_PRAGMAS)?;
-        Ok(Self { conn: Mutex::new(conn), data_dir, db_path })
-    }
-
-    fn lock(&self) -> Result<std::sync::MutexGuard<'_, Connection>, String> {
-        self.conn.lock().map_err(|_| "database lock poisoned".to_string())
+        Ok(Self { conn: Arc::new(Mutex::new(conn)), data_dir, db_path })
     }
 }
 
@@ -153,20 +149,36 @@ pub fn backup(conn: &Connection, data_dir: &std::path::Path, label: &str, keep: 
 
 #[tauri::command]
 pub async fn db_select(db: State<'_, Database>, sql: String, params: Option<Vec<Value>>) -> Result<Vec<Map<String, Value>>, String> {
-    let conn = db.lock()?;
-    select(&conn, &sql, params.as_deref().unwrap_or(&[])).map_err(|e| e.to_string())
+    let conn = db.conn.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let guard = conn.lock().map_err(|_| "database lock poisoned".to_string())?;
+        select(&guard, &sql, params.as_deref().unwrap_or(&[])).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
 pub async fn db_batch(db: State<'_, Database>, stmts: Vec<Stmt>) -> Result<Vec<BatchResult>, String> {
-    let mut conn = db.lock()?;
-    batch(&mut conn, &stmts).map_err(|e| e.to_string())
+    let conn = db.conn.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut guard = conn.lock().map_err(|_| "database lock poisoned".to_string())?;
+        batch(&mut guard, &stmts).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
 pub async fn db_backup(db: State<'_, Database>, label: String, keep: Option<usize>) -> Result<String, String> {
-    let conn = db.lock()?;
-    backup(&conn, &db.data_dir, &label, keep.unwrap_or(14)).map(|p| p.to_string_lossy().into_owned())
+    let conn = db.conn.clone();
+    let data_dir = db.data_dir.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let guard = conn.lock().map_err(|_| "database lock poisoned".to_string())?;
+        backup(&guard, &data_dir, &label, keep.unwrap_or(14)).map(|p| p.to_string_lossy().into_owned())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]

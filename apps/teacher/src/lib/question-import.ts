@@ -27,16 +27,28 @@ export class SourceError extends Error {
   }
 }
 
+const MAX_ZIP_ENTRIES = 5_000;
+const MAX_ZIP_BYTES = 200 * 1024 * 1024;
+
 /** Files picked or dropped: one .json (or a .zip holding it), plus pictures. */
 export async function sourceFromFiles(list: File[]): Promise<ImportSource> {
   const files = new Map<string, Blob>();
   let json: { name: string; bytes: Uint8Array } | null = null;
   for (const f of list) {
-    if (f.size > 200 * 1024 * 1024) throw new SourceError('import.err.tooLarge');
+    if (f.size > MAX_ZIP_BYTES) throw new SourceError('import.err.tooLarge');
     if (/\.zip$/i.test(f.name)) {
       let entries: Record<string, Uint8Array>;
       try {
-        entries = unzipSync(new Uint8Array(await f.arrayBuffer()));
+        let count = 0;
+        let total = 0;
+        entries = unzipSync(new Uint8Array(await f.arrayBuffer()), {
+          filter(info) {
+            count++;
+            total += info.originalSize;
+            if (count > MAX_ZIP_ENTRIES || total > MAX_ZIP_BYTES) throw new Error('zip limit');
+            return true;
+          },
+        });
       } catch {
         throw new SourceError('import.err.zip');
       }
@@ -78,7 +90,8 @@ export async function rasterizeSvg(svgText: string): Promise<Blob> {
   const doc = new DOMParser().parseFromString(clean, 'image/svg+xml');
   const svg = doc.documentElement;
   if (!svg.getAttribute('xmlns')) svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  const vb = (svg.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number);
+  const vbRaw = (svg.getAttribute('viewBox') ?? '').trim();
+  const vb = vbRaw ? vbRaw.split(/[\s,]+/).map(Number) : [];
   let w = Number.parseFloat(svg.getAttribute('width') ?? '') || (vb.length === 4 ? vb[2]! : 800);
   let h = Number.parseFloat(svg.getAttribute('height') ?? '') || (vb.length === 4 ? vb[3]! : 600);
   if (!(w > 0 && h > 0)) [w, h] = [800, 600];
@@ -123,7 +136,10 @@ function withSha(bytes: Uint8Array, width: number, height: number): PreparedImag
 
 /** Embedded pictures (exported files) are already compressed: kept as they are. */
 async function prepareEmbedded(dataUrl: string): Promise<PreparedImage> {
-  const bytes = base64ToBytes(dataUrl.slice(dataUrl.indexOf(',') + 1));
+  const comma = dataUrl.indexOf(',');
+  if (comma < 0) throw new Error('format');
+  const bytes = base64ToBytes(dataUrl.slice(comma + 1));
+  if (bytes.byteLength > MEDIA_MAX_INPUT_BYTES) throw new Error('too large');
   if (!sniffImageMime(bytes)) throw new Error('format');
   const bitmap = await createImageBitmap(new Blob([bytes as BlobPart]));
   const out = withSha(bytes, bitmap.width, bitmap.height);

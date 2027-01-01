@@ -36,6 +36,7 @@ export async function loadV1Folder(dir: string): Promise<V1Source> {
 
 /** Browser preview: a db.sqlite3 file chosen by hand (images are not available there). */
 export async function loadV1File(file: File): Promise<V1Source> {
+  if (!import.meta.env.DEV) throw new Error('File preview import is only available in development mode');
   const bytes = new Uint8Array(await file.arrayBuffer());
   const { openDatabaseBytes } = await import('./platform/browser-driver.ts');
   const v1 = await openDatabaseBytes(bytes);

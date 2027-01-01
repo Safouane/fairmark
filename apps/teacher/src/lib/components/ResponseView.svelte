@@ -44,10 +44,12 @@
   </ul>
 {:else if p.type === 'MATCHING'}
   {@const given = asRecord(response)}
+  {@const hasTokens = !!item.matchTokens && Object.keys(item.matchTokens).length > 0}
   <table class="pairs">
     <tbody>
       {#each p.pairs as pair (pair.id)}
-        {@const picked = pairByToken[given[pair.id] ?? ''] ?? given[pair.id]}
+        {@const rawVal = Object.hasOwn(given, pair.id) ? given[pair.id]! : ''}
+        {@const picked = hasTokens ? (Object.hasOwn(pairByToken, rawVal) ? pairByToken[rawVal] : undefined) : rawVal || undefined}
         {@const pickedPair = p.pairs.find((x) => x.id === picked)}
         <tr class:ok={picked === pair.id} class:ko={picked !== pair.id}>
           <td class="rich-content" use:richHtml={{ html: pair.leftHtml }}></td>

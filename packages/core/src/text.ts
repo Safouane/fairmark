@@ -21,7 +21,8 @@ export function decodeEntities(s: string): string {
       const n = code[1] === 'x' || code[1] === 'X' ? Number.parseInt(code.slice(2), 16) : Number.parseInt(code.slice(1), 10);
       return Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
     }
-    return ENTITIES[code.toLowerCase()] ?? m;
+    const key = code.toLowerCase();
+    return Object.hasOwn(ENTITIES, key) ? ENTITIES[key]! : m;
   });
 }
 

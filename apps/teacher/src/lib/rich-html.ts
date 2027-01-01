@@ -13,7 +13,7 @@ const PURIFY = {
   ADD_TAGS: ['x-blank'],
   ADD_ATTR: ['data-type', 'data-latex', 'data-id', 'data-media', 'data-missing'],
   FORBID_TAGS: ['style', 'form', 'input', 'iframe', 'object', 'embed'],
-  ALLOWED_URI_REGEXP: /^(?:data:image\/(?:png|jpe?g|webp|gif);|blob:|fmedia:|https?:\/\/fmedia\.localhost\/)/i,
+  ALLOWED_URI_REGEXP: /^(?:data:image\/(?:png|jpe?g|webp|gif);|blob:)/i,
 };
 
 export function sanitize(html: string): string {

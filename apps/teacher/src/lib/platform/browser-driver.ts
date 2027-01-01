@@ -44,7 +44,11 @@ export async function openDatabaseBytes(bytes: Uint8Array): Promise<{ select: (s
   const db = new sqlite3.oo1.DB(':memory:', 'c');
   const p = sqlite3.wasm.allocFromTypedArray(bytes);
   const rc = sqlite3.capi.sqlite3_deserialize(db.pointer!, 'main', p, bytes.length, bytes.length, sqlite3.capi.SQLITE_DESERIALIZE_FREEONCLOSE | sqlite3.capi.SQLITE_DESERIALIZE_READONLY);
-  if (rc !== 0) throw new Error(`Cannot open this file (${rc})`);
+  if (rc !== 0) {
+    sqlite3.wasm.dealloc(p);
+    db.close();
+    throw new Error(`Cannot open this file (${rc})`);
+  }
   return {
     select: async (sql) => db.exec({ sql, rowMode: 'object', returnValue: 'resultRows' }) as Record<string, unknown>[],
     close: () => db.close(),

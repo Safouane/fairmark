@@ -26,7 +26,7 @@ export const Submission = z.object({
   format: z.literal(SUBMISSION_FORMAT),
   examVersionId: Id,
   snapshotSha256: z.string().regex(/^[0-9a-f]{64}$/),
-  students: z.array(Id).min(1).max(2),
+  students: z.array(Id).min(1).max(2).refine((ids) => new Set(ids).size === ids.length, 'Duplicate student id'),
   startedAt: z.iso.datetime({ offset: true }),
   submittedAt: z.iso.datetime({ offset: true }),
   durationS: z.number().int().nonnegative(),

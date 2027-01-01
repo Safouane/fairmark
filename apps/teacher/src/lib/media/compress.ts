@@ -1,4 +1,4 @@
-import { MEDIA_MAX_DIMENSION, MEDIA_MAX_INPUT_BYTES, sniffImageMime } from '@fairmark/core/media';
+import { MEDIA_MAX_DIMENSION, MEDIA_MAX_INPUT_BYTES } from '@fairmark/core/media';
 
 export interface CompressedImage {
   bytes: Uint8Array;
@@ -21,9 +21,8 @@ async function encode(canvas: OffscreenCanvas | HTMLCanvasElement, type: string,
 
 /**
  * Prepares a picture for the question bank: decodes it (PNG, JPEG, WebP, GIF, BMP — whatever
- * the WebView can read), scales the longest side to ≤ 1600 px, re-encodes as WebP, and keeps
- * the original only when it is already small and in a stored format. Re-encoding also drops
- * EXIF metadata (GPS position, camera) from phone photos.
+ * the WebView can read), scales the longest side to ≤ 1600 px, and always re-encodes (keeping
+ * the smaller of WebP and PNG) so EXIF metadata (GPS position, camera) is strictly stripped.
  */
 export async function compressImage(file: Blob): Promise<CompressedImage> {
   if (file.size > MEDIA_MAX_INPUT_BYTES) throw new ImageInputError('err.imageTooLarge');
@@ -54,12 +53,6 @@ export async function compressImage(file: Blob): Promise<CompressedImage> {
   );
   if (candidates.length === 0) throw new ImageInputError('err.imageFormat');
   const best = candidates.reduce((a, b) => (b.size < a.size ? b : a));
-  let bytes = new Uint8Array(await best.arrayBuffer());
-
-  // An unscaled original in a stored format can beat both re-encodes.
-  if (scale === 1 && file.size < bytes.length) {
-    const original = new Uint8Array(await file.arrayBuffer());
-    if (sniffImageMime(original)) bytes = original;
-  }
+  const bytes = new Uint8Array(await best.arrayBuffer());
   return { bytes, width, height };
 }

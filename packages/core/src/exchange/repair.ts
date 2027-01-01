@@ -7,9 +7,9 @@
 
 /** Takes the JSON object (or list) out of an AI answer: drops ``` fences and any text around it. */
 export function extractJson(text: string): string {
-  let t = text.replace(/^﻿/, '').trim();
-  const fence = /```(?:json|JSON)?\s*\n([\s\S]*?)\n\s*```/.exec(t);
-  if (fence && fence[1]!.includes('{')) t = fence[1]!.trim();
+  let t = text.replace(/^\uFEFF/, '').trim();
+  const fence = /```(?:json|JSON)?[ \t]*\r?\n([\s\S]*)\r?\n[ \t]*```/.exec(t);
+  if (fence && (fence[1]!.includes('{') || fence[1]!.includes('['))) t = fence[1]!.trim();
   const obj = t.indexOf('{');
   const arr = t.indexOf('[');
   const [open, close] = arr >= 0 && (obj < 0 || arr < obj) ? ['[', ']'] : ['{', '}'];

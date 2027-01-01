@@ -25,6 +25,8 @@ struct Running {
     port: u16,
     model_path: String,
     ctx: u32,
+    threads: u32,
+    server_path: Option<String>,
     log: Arc<Mutex<VecDeque<String>>>,
     #[cfg(windows)]
     _job: job::Job,
@@ -60,7 +62,13 @@ pub struct LlmStatus {
 
 fn server_exe(app: &AppHandle, custom: Option<String>) -> Result<PathBuf, String> {
     if let Some(c) = custom.filter(|c| !c.trim().is_empty()) {
+        if c.starts_with("\\\\") || c.starts_with("//") {
+            return Err("Network paths are not allowed for the AI runtime".into());
+        }
         let p = PathBuf::from(c);
+        if !p.is_absolute() {
+            return Err("The custom runtime path must be absolute".into());
+        }
         // A stronger PC may use a GPU (Vulkan/CUDA) build of llama-server instead of the bundled CPU one.
         let name = p.file_name().and_then(|n| n.to_str()).unwrap_or_default().to_ascii_lowercase();
         if name != "llama-server.exe" && name != "llama-server" {
@@ -100,18 +108,19 @@ pub fn llm_start(app: AppHandle, state: State<'_, LlmState>, model_path: String,
     }
     let ctx = ctx.clamp(1024, 32768);
     let threads = threads.clamp(1, 64);
+    let norm_server = server_path.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
     {
         let mut guard = state.inner.lock().map_err(|e| e.to_string())?;
         if let Some(r) = guard.as_mut() {
             let alive = matches!(r.child.try_wait(), Ok(None));
-            if alive && r.model_path == model_path && r.ctx == ctx {
+            if alive && r.model_path == model_path && r.ctx == ctx && r.threads == threads && r.server_path == norm_server {
                 return Ok(r.port);
             }
         }
     }
     state.stop();
 
-    let exe = server_exe(&app, server_path)?;
+    let exe = server_exe(&app, norm_server.clone())?;
     let port = free_port()?;
     let mut cmd = Command::new(&exe);
     cmd.args(server_args(&model_path, port, ctx, threads)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
@@ -128,7 +137,14 @@ pub fn llm_start(app: AppHandle, state: State<'_, LlmState>, model_path: String,
     }
     let mut child = cmd.spawn().map_err(|e| format!("Cannot start the AI runtime: {e}"))?;
     #[cfg(windows)]
-    let job = job::Job::kill_on_close(&child)?;
+    let job = match job::Job::kill_on_close(&child) {
+        Ok(j) => j,
+        Err(e) => {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(e);
+        }
+    };
 
     let log = Arc::new(Mutex::new(VecDeque::with_capacity(LOG_LINES)));
     if let Some(stderr) = child.stderr.take() {
@@ -149,6 +165,8 @@ pub fn llm_start(app: AppHandle, state: State<'_, LlmState>, model_path: String,
         port,
         model_path,
         ctx,
+        threads,
+        server_path: norm_server,
         log,
         #[cfg(windows)]
         _job: job,
@@ -191,9 +209,29 @@ pub fn is_loopback(url: &str) -> bool {
         Some(r) => r,
         None => return false,
     };
-    let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
-    let host = host.rsplit_once(':').map(|(h, _)| h).unwrap_or(host);
-    host == "127.0.0.1" || host == "localhost"
+    if rest.bytes().any(|b| b.is_ascii_control() || b == b' ') {
+        return false;
+    }
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    if authority.contains('@') || authority.contains('\\') {
+        return false;
+    }
+    let (host, port) = match authority.split_once(':') {
+        Some((h, p)) => (h, Some(p)),
+        None => (authority, None),
+    };
+    if host != "127.0.0.1" && host != "localhost" {
+        return false;
+    }
+    if let Some(p) = port {
+        if p.is_empty() || !p.bytes().all(|b| b.is_ascii_digit()) {
+            return false;
+        }
+        if p.parse::<u16>().ok().filter(|&n| n > 0).is_none() {
+            return false;
+        }
+    }
+    true
 }
 
 /// HTTP to a local runtime (llama-server or Ollama). Never leaves the machine.
@@ -205,6 +243,7 @@ pub async fn llm_http(method: String, url: String, body: Option<String>, timeout
     tauri::async_runtime::spawn_blocking(move || {
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .http_status_as_error(false)
+            .max_redirects(0)
             .timeout_connect(Some(Duration::from_secs(3)))
             .timeout_global(Some(Duration::from_secs(timeout_s.clamp(1, 900))))
             .build()
@@ -269,39 +308,55 @@ pub fn hash_model(src: &Path, dest: Option<&Path>) -> Result<ModelFile, String> 
         return Err("This file is not a GGUF model".into());
     }
     let tmp = dest.map(|d| d.with_extension("gguf.part"));
-    let mut out = match &tmp {
-        Some(t) => Some(std::io::BufWriter::new(std::fs::File::create(t).map_err(|e| e.to_string())?)),
-        None => None,
-    };
-    let mut hasher = Sha256::new();
-    hasher.update(magic);
-    if let Some(o) = out.as_mut() {
-        o.write_all(&magic).map_err(|e| e.to_string())?;
-    }
-    let mut size = 4u64;
-    let mut buf = vec![0u8; 1 << 20];
-    loop {
-        let n = input.read(&mut buf).map_err(|e| e.to_string())?;
-        if n == 0 {
-            break;
-        }
-        hasher.update(&buf[..n]);
+    let copy_result = (|| -> Result<(PathBuf, u64, String), String> {
+        let mut out = match &tmp {
+            Some(t) => Some(std::io::BufWriter::new(std::fs::File::create(t).map_err(|e| e.to_string())?)),
+            None => None,
+        };
+        let mut hasher = Sha256::new();
+        hasher.update(magic);
         if let Some(o) = out.as_mut() {
-            o.write_all(&buf[..n]).map_err(|e| format!("Cannot copy the model (disk full?): {e}"))?;
+            o.write_all(&magic).map_err(|e| e.to_string())?;
         }
-        size += n as u64;
+        let mut size = 4u64;
+        let mut buf = vec![0u8; 1 << 20];
+        loop {
+            let n = input.read(&mut buf).map_err(|e| e.to_string())?;
+            if n == 0 {
+                break;
+            }
+            hasher.update(&buf[..n]);
+            if let Some(o) = out.as_mut() {
+                o.write_all(&buf[..n]).map_err(|e| format!("Cannot copy the model (disk full?): {e}"))?;
+            }
+            size += n as u64;
+        }
+        let final_path = match (out, &tmp, dest) {
+            (Some(o), Some(t), Some(d)) => {
+                o.into_inner().map_err(|e| e.to_string())?.sync_all().map_err(|e| e.to_string())?;
+                if d.exists() {
+                    let _ = std::fs::remove_file(d);
+                }
+                std::fs::rename(t, d).map_err(|e| e.to_string())?;
+                d.to_path_buf()
+            }
+            _ => src.to_path_buf(),
+        };
+        let sha256 = hasher.finalize().iter().map(|b| format!("{b:02x}")).collect();
+        Ok((final_path, size, sha256))
+    })();
+    match copy_result {
+        Ok((final_path, size, sha256)) => {
+            let name = final_path.file_name().and_then(|n| n.to_str()).unwrap_or_default().to_string();
+            Ok(ModelFile { path: final_path.to_string_lossy().into_owned(), name, size, sha256 })
+        }
+        Err(e) => {
+            if let Some(t) = &tmp {
+                let _ = std::fs::remove_file(t);
+            }
+            Err(e)
+        }
     }
-    let final_path = match (out, tmp, dest) {
-        (Some(o), Some(t), Some(d)) => {
-            o.into_inner().map_err(|e| e.to_string())?.sync_all().map_err(|e| e.to_string())?;
-            std::fs::rename(&t, d).map_err(|e| e.to_string())?;
-            d.to_path_buf()
-        }
-        _ => src.to_path_buf(),
-    };
-    let sha256 = hasher.finalize().iter().map(|b| format!("{b:02x}")).collect();
-    let name = final_path.file_name().and_then(|n| n.to_str()).unwrap_or_default().to_string();
-    Ok(ModelFile { path: final_path.to_string_lossy().into_owned(), name, size, sha256 })
 }
 
 #[tauri::command]
@@ -381,10 +436,16 @@ mod tests {
     fn only_loopback_urls_are_allowed() {
         assert!(is_loopback("http://127.0.0.1:18080/health"));
         assert!(is_loopback("http://localhost:11434/api/tags"));
+        assert!(is_loopback("http://127.0.0.1/health"));
         assert!(!is_loopback("https://127.0.0.1/x"));
         assert!(!is_loopback("http://127.0.0.1.evil.com/x"));
         assert!(!is_loopback("http://example.com/?h=127.0.0.1"));
         assert!(!is_loopback("http://192.168.1.10:11434/api/tags"));
+        assert!(!is_loopback("http://127.0.0.1:x@evil.com/"));
+        assert!(!is_loopback("http://localhost@evil.com/"));
+        assert!(!is_loopback("http://127.0.0.1\\@evil.com/"));
+        assert!(!is_loopback("http://127.0.0.1:99999/health"));
+        assert!(!is_loopback("http://127.0.0.1:/health"));
     }
 
     #[test]

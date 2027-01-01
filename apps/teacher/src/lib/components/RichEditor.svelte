@@ -40,7 +40,7 @@
   let element: HTMLDivElement;
   let editor = $state<Editor | null>(null);
   let tick = $state(0); // re-evaluates toolbar active states
-  let math = $state<{ latex: string; pos: number | null } | null>(null);
+  let math = $state<{ latex: string; pos: number | null; block: boolean } | null>(null);
   let mathInput = $state<HTMLInputElement | null>(null);
   let fileInput = $state<HTMLInputElement | null>(null);
   let processing = $state(false);
@@ -65,8 +65,8 @@
         Placeholder.configure({ placeholder }),
         Mathematics.configure({
           katexOptions: { throwOnError: false },
-          inlineOptions: { onClick: (node, pos) => (math = { latex: String(node.attrs.latex ?? ''), pos }) },
-          blockOptions: { onClick: (node, pos) => (math = { latex: String(node.attrs.latex ?? ''), pos }) },
+          inlineOptions: { onClick: (node, pos) => (math = { latex: String(node.attrs.latex ?? ''), pos, block: false }) },
+          blockOptions: { onClick: (node, pos) => (math = { latex: String(node.attrs.latex ?? ''), pos, block: true }) },
         }),
         BlankNode,
         MediaImage.configure({
@@ -181,7 +181,7 @@
 
   async function openMath() {
     caret = editor?.state.selection.to ?? 0;
-    math = { latex: '', pos: null };
+    math = { latex: '', pos: null, block: false };
     queueMicrotask(() => mathInput?.focus());
   }
 
@@ -193,7 +193,9 @@
       if (latex) editor.chain().focus().insertContentAt(at, { type: 'inlineMath', attrs: { latex } }).setTextSelection(at + 1).run();
       else editor.chain().focus().setTextSelection(at).run();
     } else if (latex) {
-      editor.chain().focus().setNodeSelection(math.pos).updateInlineMath({ latex }).run();
+      const chain = editor.chain().focus().setNodeSelection(math.pos);
+      if (math.block) chain.updateBlockMath({ latex }).run();
+      else chain.updateInlineMath({ latex }).run();
     } else {
       editor.chain().focus().setNodeSelection(math.pos).deleteSelection().run();
     }

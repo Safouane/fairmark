@@ -8,27 +8,41 @@ import { sanitize } from '#lib/rich-html.ts';
 
 const TAG = '<script type="application/json" id="exam-package">__FAIRMARK_EXAM_PACKAGE__</script>';
 
-const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-const decodeAttr = (s: string) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
-
 /**
  * Turns stored question HTML into what students see: sanitized, formulas rendered once by
  * KaTeX here (the exam page ships no KaTeX code, only its CSS and fonts), images inlined.
  */
 async function finalizeHtml(html: string, db: Store, media: Map<string, string | null>): Promise<string> {
-  let out = sanitize(html);
-  out = out.replace(/<(span|div)\b([^>]*\bdata-type="(inline-math|block-math)"[^>]*)><\/\1>/g, (_m, _tag: string, attrs: string, kind: string) => {
-    const latex = decodeAttr(/data-latex="([^"]*)"/.exec(attrs)?.[1] ?? '');
-    return katex.renderToString(latex, { throwOnError: false, displayMode: kind === 'block-math', output: 'htmlAndMathml' });
+  const tpl = document.createElement('template');
+  tpl.innerHTML = sanitize(html);
+  const root = tpl.content;
+  root.querySelectorAll<HTMLElement>('[data-type="inline-math"], [data-type="block-math"]').forEach((el) => {
+    const latex = el.getAttribute('data-latex') ?? '';
+    const displayMode = el.getAttribute('data-type') === 'block-math';
+    const wrap = document.createElement('span');
+    wrap.innerHTML = katex.renderToString(latex, { throwOnError: false, displayMode, output: 'htmlAndMathml' });
+    el.replaceWith(...wrap.childNodes);
   });
-  const ids = [...out.matchAll(/<img\b[^>]*\bdata-media="([0-9a-f]{64})"[^>]*>/g)].map((m) => m[1]!);
-  for (const id of ids) if (!media.has(id)) media.set(id, await getMediaDataUrl(db, id));
-  out = out.replace(/<img\b([^>]*)\bdata-media="([0-9a-f]{64})"([^>]*)>/g, (_m, a: string, id: string, b: string) => {
-    const alt = /alt="([^"]*)"/.exec(a + b)?.[1] ?? '';
+  const imgs = [...root.querySelectorAll<HTMLImageElement>('img[data-media]')];
+  for (const img of imgs) {
+    const id = img.dataset.media ?? '';
+    if (!/^[0-9a-f]{64}$/.test(id)) continue;
+    if (!media.has(id)) media.set(id, await getMediaDataUrl(db, id));
+    const alt = img.getAttribute('alt') ?? '';
     const src = media.get(id);
-    return src ? `<img src="${src}" alt="${alt}">` : `<span class="missing-image">[${escapeAttr(decodeAttr(alt))}]</span>`;
-  });
-  return out;
+    if (src) {
+      const clean = document.createElement('img');
+      clean.src = src;
+      clean.alt = alt;
+      img.replaceWith(clean);
+    } else {
+      const span = document.createElement('span');
+      span.className = 'missing-image';
+      span.textContent = `[${alt}]`;
+      img.replaceWith(span);
+    }
+  }
+  return tpl.innerHTML;
 }
 
 /** The key (IMMEDIATE mode) only needs ids and answers: drop its HTML to keep the file small. */

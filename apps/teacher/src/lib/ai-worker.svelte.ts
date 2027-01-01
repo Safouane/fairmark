@@ -141,20 +141,25 @@ class AiWorker {
    * of one answer), stores and logs the result. Not while a grading run is in progress.
    */
   async checkQuality(model: AiModel, onProgress?: (done: number, total: number) => void): Promise<QualityResult> {
-    const base = await this.ensureRuntime(model);
-    const ai = { allowPartial: true, fullCreditThreshold: 0.8, reviewBelowConfidence: 0.6, feedback: 'CONCISE' as const };
+    if (this.#looping) throw new AiError('ai.err.runtime', 'busy');
+    this.#looping = true;
+    clearTimeout(this.#idleTimer);
     try {
+      const base = await this.ensureRuntime(model);
+      const ai = { allowPartial: true, fullCreditThreshold: 0.8, reviewBelowConfidence: 0.6, feedback: 'CONCISE' as const };
       const result = await runQualityCheck((c) => this.gradeOne(base, model, c.item, c.answer, c.lang, ai), PROMPT_VERSION, onProgress);
       await setModelQuality(await app.db, model.id, result);
       return result;
     } finally {
-      void this.kick(); // schedules the idle unload
+      this.#looping = false;
+      void this.kick(); // resumes any pending run or schedules idle unload
     }
   }
 
   /** Loads the model if needed and returns the runtime's base URL. */
   async ensureRuntime(model: AiModel): Promise<string> {
-    const key = `${model.kind}:${model.location}:${model.ctx}`;
+    const serverPath = model.kind === 'gguf' ? await (await app.db).getMeta('ai_server_path') : null;
+    const key = `${model.kind}:${model.location}:${model.ctx}:${serverPath ?? ''}`;
     if (this.#base && this.#baseKey === key) return this.#base;
     this.runtime = 'loading';
     this.runtimeModel = model.name;
@@ -166,9 +171,8 @@ class AiWorker {
         const r = await http('GET', `${base}/api/tags`, undefined, 5).catch(() => null);
         if (!r || r.status !== 200) throw new AiError('ai.err.ollama');
       } else {
-        const db = await app.db;
         if (this.#threads === null) this.#threads = threadsFor((await systemInfo())?.physicalCores ?? 4);
-        base = await startServer({ modelPath: model.location, ctx: model.ctx, threads: this.#threads, serverPath: await db.getMeta('ai_server_path') });
+        base = await startServer({ modelPath: model.location, ctx: model.ctx, threads: this.#threads, serverPath });
         await this.waitHealthy(base);
       }
       this.#base = base;

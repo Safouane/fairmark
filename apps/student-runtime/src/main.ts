@@ -158,6 +158,10 @@ function showWelcome(): void {
 
   const filter = h('input', { class: 'input', type: 'search', placeholder: t('search'), 'aria-label': t('search') });
   const select = h('select', { class: 'input', size: 8, id: 'student', 'aria-label': t('pick') });
+  const start = h('button', { class: 'btn primary big', type: 'button', text: t('start'), disabled: true });
+  const syncStart = () => {
+    start.disabled = !select.value;
+  };
   const fill = () => {
     const q = filter.value.trim().toLowerCase();
     clear(select);
@@ -166,8 +170,10 @@ function showWelcome(): void {
       select.appendChild(h('option', { value: r.id, text: (r.order != null ? r.order + '. ' : '') + r.label + (pkg.className ? '' : ' (' + r.className + ')') }));
     }
     if (select.options.length === 1) select.selectedIndex = 0;
+    syncStart();
   };
   filter.oninput = fill;
+  select.onchange = syncStart;
   fill();
 
   let partner: HTMLSelectElement | null = null;
@@ -176,9 +182,8 @@ function showWelcome(): void {
     for (const r of pkg.roster) partner.appendChild(h('option', { value: r.id, text: r.label }));
   }
   const device = h('input', { class: 'input', id: 'device', maxlength: 40, placeholder: 'PC-07' });
-  const start = h('button', { class: 'btn primary big', type: 'button', text: t('start'), disabled: true });
-  select.onchange = () => (start.disabled = !select.value);
   start.onclick = () => {
+    if (!select.value) return;
     const ids = [select.value];
     if (partner && partner.value && partner.value !== select.value) ids.push(partner.value);
     confirmBox(t('confirm', { name: names(ids) }), t('confirmYes'), t('confirmNo'), () => begin(ids, device.value.trim()));
@@ -368,7 +373,7 @@ function renderItem(item: PackageItem, i: number): HTMLElement {
       const rights = seededShuffle(item.right || [], seed + ':right');
       const table = h('div', { class: 'matching' });
       for (const l of item.left || []) {
-        const sel = h('select', { class: 'input', 'aria-label': l.html.replace(/<[^>]+>/g, '') });
+        const sel = h('select', { class: 'input', 'aria-label': htmlText(l.html) });
         sel.appendChild(h('option', { value: '', text: t('choose') }));
         for (const r of rights) {
           const opt = h('option', { value: r.id, selected: current[l.id] === r.id });
@@ -451,6 +456,8 @@ function renderItem(item: PackageItem, i: number): HTMLElement {
 function htmlText(html: string): string {
   const d = document.createElement('div');
   d.innerHTML = html;
+  const mathml = d.querySelectorAll('.katex-mathml');
+  for (let i = 0; i < mathml.length; i++) mathml[i]!.parentNode?.removeChild(mathml[i]!);
   return (d.textContent || '').trim();
 }
 

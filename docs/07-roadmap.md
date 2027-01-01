@@ -29,8 +29,6 @@ After the release: P2 features from `04-features.md` in priority order, then the
 | Overstating the strength of the tamper evidence | Documented as "tamper-evident once anchored"; anchors built into the inspection flow |
 | Rust unfamiliarity | Rust limited to Tauri glue; all logic in TS |
 
-## Immediate next steps
+## Status
 
-1. Name chosen: **Fairmark**. Run the formal trademark check (OMPIC, EUIPO, WIPO; classes 9/41/42), paying particular attention to the existing "Fair Marks" teacher grading app. **Forgemark** is the fallback.
-2. Decide whether Phase 0 is needed, i.e. whether teachers use v1 this school year.
-3. Start Phase 1: monorepo scaffold, tokens and themes, core schemas, grading engine with the ported v1 test cases, SQLite schema and the activity log.
+Phases 1 through 8 are implemented and verified. Ongoing release focus is code signing for the Windows installer and incorporating feedback from classroom deployments.

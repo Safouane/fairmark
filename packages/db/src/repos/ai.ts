@@ -260,8 +260,11 @@ export async function claimJob(db: Store, runId: string): Promise<ClaimedJob | n
 /** Stores a model's grade. A 'grade' run also fills the answer; a teacher override always wins. */
 export async function completeJob(db: Store, jobId: string, grade: AiGrade, raw: string, ms: number): Promise<void> {
   await db.write(async (tx) => {
-    const [j] = await db.select<{ answer_id: string; purpose: RunPurpose }>('SELECT j.answer_id, r.purpose FROM grading_jobs j JOIN ai_runs r ON r.id = j.run_id WHERE j.id = ?', [jobId]);
-    if (!j) return; // the submission was deleted meanwhile
+    const [j] = await db.select<{ answer_id: string; purpose: RunPurpose; job_state: string; run_state: string }>(
+      'SELECT j.answer_id, r.purpose, j.state AS job_state, r.state AS run_state FROM grading_jobs j JOIN ai_runs r ON r.id = j.run_id WHERE j.id = ?',
+      [jobId],
+    );
+    if (!j || j.job_state !== 'running' || j.run_state === 'cancelled') return; // deleted or cancelled meanwhile
     tx.exec("UPDATE grading_jobs SET state = 'done', points = ?, confidence = ?, review_reason = ?, detail = ?, raw = ?, error = NULL, ms = ?, finished_at = ? WHERE id = ?", [
       grade.points,
       grade.confidence,

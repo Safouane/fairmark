@@ -182,7 +182,7 @@ const app = document.getElementById('app')!;
 function checkLine(t: Messages, c: Check): string {
   const what = t.check[c.id];
   const reason = c.reason ? (t.reason as Record<string, string>)[c.reason] ?? c.reason : '';
-  const where = c.path ? ` — <code dir="ltr">${esc(c.path)}</code>` : c.seq ? ` — ${t.entry}${c.seq}` : '';
+  const where = c.path ? ` — <code dir="ltr">${esc(c.path)}</code>` : c.seq !== undefined ? ` — ${t.entry}${esc(String(c.seq))}` : '';
   return `<li class="${c.ok ? 'ok' : 'bad'}"><span class="mark" aria-hidden="true">${c.ok ? '✓' : '✗'}</span><span>${esc(what)}${c.ok ? '' : `${lang === 'fr' ? ' : ' : ': '}<strong>${esc(reason)}</strong>${where}`}</span></li>`;
 }
 
@@ -200,7 +200,7 @@ function render() {
   } else {
     const v = verdict;
     const m = v.manifest;
-    const fmt = (s: string | null) => (s ? new Date(s).toLocaleString(lang === 'ar' ? 'ar-MA' : lang) : '—');
+    const fmt = (s: string | null) => esc(s ? new Date(s).toLocaleString(lang === 'ar' ? 'ar-MA' : lang) : '—');
     body = `<section class="verdict ${v.ok ? 'ok' : 'bad'}" role="status">
         <h2>${v.ok ? '✓ ' + t.ok : '✗ ' + t.bad}</h2>
         <p>${v.ok ? t.okText : t.badText}</p>
@@ -210,15 +210,15 @@ function render() {
         m
           ? `<h3>${t.compare}</h3>
       <dl>
-        <dt>${t.fingerprint}</dt><dd><code dir="ltr">${esc(m.fingerprint)}</code></dd>
-        <dt>${t.head}</dt><dd><code dir="ltr">${esc(m.head.code)}</code> (${t.entry}${m.head.seq})</dd>
-        <dt>${t.period}</dt><dd dir="ltr">${esc(m.scope.from)} → ${esc(m.scope.to)} · ${esc(m.scope.classes.join(', '))}</dd>
+        <dt>${t.fingerprint}</dt><dd><code dir="ltr">${esc(String(m.fingerprint ?? ''))}</code></dd>
+        <dt>${t.head}</dt><dd><code dir="ltr">${esc(String(m.head?.code ?? ''))}</code> (${t.entry}${esc(String(m.head?.seq ?? ''))})</dd>
+        <dt>${t.period}</dt><dd dir="ltr">${esc(String(m.scope?.from ?? ''))} → ${esc(String(m.scope?.to ?? ''))} · ${esc(Array.isArray(m.scope?.classes) ? m.scope.classes.join(', ') : '')}</dd>
         <dt>${t.generated}</dt><dd>${fmt(m.generatedAt)}</dd>
-        <dt>${t.entries}</dt><dd>${v.entries} (${fmt(v.firstAt)} → ${fmt(v.lastAt)})</dd>
-        <dt>${t.checkpoints}</dt><dd>${v.checkpoints.length}${v.checkpoints.some((c) => !c.ok) ? ' ✗' : ''}</dd>
+        <dt>${t.entries}</dt><dd>${esc(String(v.entries))} (${fmt(v.firstAt)} → ${fmt(v.lastAt)})</dd>
+        <dt>${t.checkpoints}</dt><dd>${esc(String(v.checkpoints.length))}${v.checkpoints.some((c) => !c.ok) ? ' ✗' : ''}</dd>
         <dt>${t.anchors}</dt><dd>${v.anchors.length ? v.anchors.map((a) => `<code dir="ltr">${esc(a.code)}</code> (${esc(a.kind)}, ${fmt(a.at)})`).join('<br>') : '—'}</dd>
-        <dt>${t.clock}</dt><dd>${v.clockAnomalies}</dd>
-        <dt>${t.evidence}</dt><dd>${v.evidence.checked}${v.evidence.referencedNotIncluded ? ` · ${v.evidence.referencedNotIncluded} ${t.notIncluded}` : ''}</dd>
+        <dt>${t.clock}</dt><dd>${esc(String(v.clockAnomalies))}</dd>
+        <dt>${t.evidence}</dt><dd>${esc(String(v.evidence.checked))}${v.evidence.referencedNotIncluded ? ` · ${esc(String(v.evidence.referencedNotIncluded))} ${t.notIncluded}` : ''}</dd>
       </dl>`
           : ''
       }
@@ -229,16 +229,31 @@ function render() {
   wire();
 }
 
+const MAX_ZIP_ENTRIES = 10_000;
+const MAX_ZIP_BYTES = 250 * 1024 * 1024;
+
 async function open(file: File) {
   busy = true;
   error = null;
   render();
   try {
-    const files = unzipSync(new Uint8Array(await file.arrayBuffer()));
-    // a ZIP of the folder may wrap everything in one top folder
-    const prefix = Object.keys(files).every((p) => p.includes('/')) ? Object.keys(files)[0]!.split('/')[0] + '/' : '';
-    const flat: Record<string, Uint8Array> = {};
-    for (const [p, b] of Object.entries(files)) if (!p.endsWith('/')) flat[prefix && p.startsWith(prefix) ? p.slice(prefix.length) : p] = b;
+    if (file.size > MAX_ZIP_BYTES) throw new Error('too large');
+    let count = 0;
+    let total = 0;
+    const files = unzipSync(new Uint8Array(await file.arrayBuffer()), {
+      filter(info) {
+        count++;
+        total += info.originalSize;
+        if (count > MAX_ZIP_ENTRIES || total > MAX_ZIP_BYTES) throw new Error('zip limit');
+        return true;
+      },
+    });
+    // a ZIP of the folder may wrap everything in one common top-level folder
+    const keys = Object.keys(files).filter((p) => !p.endsWith('/'));
+    const first = keys[0]?.includes('/') ? keys[0].split('/')[0] + '/' : '';
+    const prefix = first && keys.every((p) => p.startsWith(first)) ? first : '';
+    const flat: Record<string, Uint8Array> = Object.create(null) as Record<string, Uint8Array>;
+    for (const [p, b] of Object.entries(files)) if (!p.endsWith('/')) flat[prefix ? p.slice(prefix.length) : p] = b;
     verdict = verifyDossier(flat);
   } catch {
     error = M[lang].unzip;

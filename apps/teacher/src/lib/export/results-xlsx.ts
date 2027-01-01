@@ -6,7 +6,23 @@ import { saveBinaryFile } from '#lib/platform/save-file.ts';
 
 const XLSX = { name: 'Excel', extensions: ['xlsx'] };
 const safe = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '').replace(/\s+/g, '_').slice(0, 100);
-const sheetName = (s: string) => s.replace(/[\\/?*[\]:]/g, '-').slice(0, 31) || 'Classe';
+const sheetName = (s: string) =>
+  s
+    .replace(/[\\/?*[\]:]/g, '-')
+    .replace(/^'+|'+$/g, '')
+    .trim()
+    .slice(0, 31) || 'Classe';
+
+function uniqueSheetName(wb: { getWorksheet(name: string): unknown }, raw: string): string {
+  const base = sheetName(raw);
+  if (!wb.getWorksheet(base)) return base;
+  for (let i = 2; i < 1000; i++) {
+    const suffix = ` (${i})`;
+    const candidate = `${base.slice(0, 31 - suffix.length)}${suffix}`;
+    if (!wb.getWorksheet(candidate)) return candidate;
+  }
+  return `${base.slice(0, 24)}-${Date.now().toString().slice(-6)}`;
+}
 
 /** Rows of a merged series carry the exam (paper) each student sat. */
 type Row = ResultRow & { examTitle?: string };
@@ -38,7 +54,7 @@ export async function exportResultsWorkbook(exam: { title: string }, rows: Row[]
   for (const s of perStudent(rows)) byClass.set(s.className, [...(byClass.get(s.className) ?? []), s]);
 
   for (const [cls, list] of byClass) {
-    const ws = wb.addWorksheet(sheetName(cls), { views: [{ rightToLeft: rtl, state: 'frozen', ySplit: 1 }] });
+    const ws = wb.addWorksheet(uniqueSheetName(wb, cls), { views: [{ rightToLeft: rtl, state: 'frozen', ySplit: 1 }] });
     ws.columns = [
       { header: t('students.order'), key: 'order', width: 6 },
       { header: t('students.code'), key: 'code', width: 14 },
@@ -71,7 +87,7 @@ export async function exportResultsWorkbook(exam: { title: string }, rows: Row[]
   }
 
   if (items.length && snapshot) {
-    const ws = wb.addWorksheet(sheetName(t('results.items')), { views: [{ rightToLeft: rtl }] });
+    const ws = wb.addWorksheet(uniqueSheetName(wb, t('results.items')), { views: [{ rightToLeft: rtl }] });
     ws.columns = [
       { header: '#', key: 'pos', width: 5 },
       { header: t('editor.type'), key: 'type', width: 26 },
@@ -101,7 +117,7 @@ export async function exportMassarSheet(exam: { title: string }, rows: Row[]): P
   const byClass = new Map<string, ReturnType<typeof perStudent>>();
   for (const s of perStudent(rows)) byClass.set(s.className, [...(byClass.get(s.className) ?? []), s]);
   for (const [cls, list] of byClass) {
-    const ws = wb.addWorksheet(sheetName(cls), { views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }] });
+    const ws = wb.addWorksheet(uniqueSheetName(wb, cls), { views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }] });
     ws.columns = [
       { header: 'رقم', key: 'order', width: 6 },
       { header: 'رمز مسار', key: 'code', width: 14 },
