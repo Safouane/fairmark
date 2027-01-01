@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Gathers a release in release/<version>/ after `pnpm tauri build`:
-//   Fairmark_<version>_x64-setup.exe   the installer
+//   Fairmark-Setup-Windows-x64.exe     the Windows installer (stable filename for 1-click links)
 //   verify.html                        the dossier verifier, distributed on its own so inspectors
 //                                      can use a copy that did not come inside a teacher's dossier
 //   guide-fr.md, guide-ar.md, guide-en.md
-//   SHA256SUMS.txt                     checksums of everything above (publish them with the release)
+//   SHA256SUMS.txt                     checksums of everything above (published with the release)
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -21,7 +21,7 @@ if (!existsSync(verifier)) throw new Error('verify.html not built: run "pnpm --f
 const out = join(root, 'release', version);
 mkdirSync(out, { recursive: true });
 const files = [
-  [join(nsis, setup), setup],
+  [join(nsis, setup), 'Fairmark-Setup-Windows-x64.exe'],
   [verifier, 'verify.html'],
   ...['fr', 'ar', 'en'].map((l) => [join(root, `docs/guide/${l}.md`), `guide-${l}.md`]),
 ];
@@ -30,5 +30,27 @@ for (const [from, name] of files) {
   copyFileSync(from, join(out, name));
   sums.push(`${createHash('sha256').update(readFileSync(from)).digest('hex')}  ${name}`);
 }
-writeFileSync(join(out, 'SHA256SUMS.txt'), sums.join('\n') + '\n');
+const sumsText = sums.join('\n') + '\n';
+writeFileSync(join(out, 'SHA256SUMS.txt'), sumsText);
+writeFileSync(
+  join(out, 'RELEASE_NOTES.md'),
+  [
+    `## Fairmark v${version}`,
+    '',
+    '### Téléchargement · التحميل · Download',
+    '',
+    '- **Windows (64-bit) :** téléchargez **`Fairmark-Setup-Windows-x64.exe`** ci-dessous et double-cliquez dessus pour installer Fairmark (aucun droit administrateur requis, fonctionne hors ligne après installation).',
+    '- **Vérificateur de dossier hors ligne :** `verify.html` (pour les inspecteurs).',
+    '- **Guides de l’enseignant :** `guide-fr.md` · `guide-ar.md` · `guide-en.md`.',
+    '',
+    '> **Windows SmartScreen :** l’installateur n’est pas encore signé numériquement. Au premier lancement, cliquez sur **Informations complémentaires → Exécuter quand même** (*More info → Run anyway* / *مزيد من المعلومات ← التشغيل على أي حال*).',
+    '',
+    '### SHA-256',
+    '',
+    '```text',
+    sumsText.trim(),
+    '```',
+    '',
+  ].join('\n'),
+);
 console.log(`Fairmark ${version} → ${out}\n${sums.join('\n')}`);

@@ -1,146 +1,170 @@
+<div align="center">
+
+<p>
+  <a href="README.md"><img src="docs/assets/lang-fr.svg" alt="Français" height="36"></a>
+  <a href="README.ar.md"><img src="docs/assets/lang-ar.svg" alt="العربية" height="36"></a>
+  <a href="README.en.md"><img src="docs/assets/lang-en-active.svg" alt="English" height="36"></a>
+</p>
+
+<img src="docs/assets/logo.svg" alt="Fairmark" width="72" height="72">
+
 # Fairmark
 
-[Français](README.md) · **English** · [العربية](README.ar.md)
+**Fair grades. Clear evidence.**
 
-*Fair grades. Clear evidence.*
+*A free, **100% offline** teaching and assessment desktop app for schools — no account, no subscription, and no internet connection required.*
 
-Fairmark is an offline teaching and assessment app for schools without reliable internet. It is the rebuild of ExamForger. The teacher plans the year, builds exams from a question bank and hands them out as a single HTML file (USB stick or LocalSend). Students' answer files come back, closed questions are graded at once and open answers by a small AI model on the teacher's own PC. The cahier de textes, syllabus coverage, support groups and every grade change are recorded in a tamper-evident activity log, ready for an inspector.
+<p>
+  <a href="https://github.com/Safouane/fairmark/releases/latest/download/Fairmark-Setup-Windows-x64.exe">
+    <img src="docs/assets/download-en.svg" alt="Download Fairmark for Windows (Free)" width="380">
+  </a>
+</p>
 
-Everything runs locally: no account, no cloud, no internet needed after installation. The interface is in French, Arabic (right to left) and English.
+<p>
+  <sub>Windows 10 / 11 (64-bit) · No administrator rights required · <a href="https://github.com/Safouane/fairmark/releases/latest">All release files &amp; offline <code>verify.html</code></a></sub>
+</p>
 
-## What works today
+</div>
+
+---
+
+Fairmark is a desktop application built for schools without reliable internet (the ground-up rebuild of ExamForger). Teachers plan the school year, build exams from a question bank, and hand them out as a **single self-contained HTML file** (USB stick or LocalSend). Students’ answer files come back: closed questions are graded instantly, and open-ended answers can be graded by a small local AI model directly on the teacher’s PC. Lesson logs (*cahier de textes*), syllabus coverage, support groups, and every grade adjustment are recorded in a **tamper-evident activity log**, ready for inspection.
+
+Full interface in **French**, **Arabic (RTL)**, and **English**.
+
+**Full teacher user guides:** [Français](docs/guide/fr.md) · [العربية](docs/guide/ar.md) · [English](docs/guide/en.md)
+
+---
+
+## Install Fairmark (3 Simple Steps)
+
+You do **not** need a GitHub account, coding knowledge, or administrator rights.
+
+1. **Download the installer** by clicking the **“Download Fairmark for Windows”** button above.
+   Your browser saves **`Fairmark-Setup-Windows-x64.exe`** into your *Downloads* folder.
+2. **Double-click** `Fairmark-Setup-Windows-x64.exe` to start setup.
+   - > **Windows SmartScreen warning:** Fairmark is free open-source software and its installer is not code-signed yet. If Windows shows a blue *“Windows protected your PC”* screen, click **More info**, then click **Run anyway**.
+3. **Follow the wizard** (Next → Install). A **Fairmark** shortcut is added to your Desktop and Start Menu. After installation, **no internet connection is ever needed** (the offline WebView2 installer is bundled inside).
+
+> **Where is my data stored?**
+> Everything stays locally on your computer in `%APPDATA%\app.fairmark.teacher\` (database, automatic daily backups, and optional AI models). Updating or reinstalling Fairmark **never erases your data**.
+
+---
+
+## Quick Start (5-Minute Example)
+
+Here is how to run your first offline exam:
+
+1. **Import your classes**: open **Students → Import from Massar** and pick your Massar Excel export (Arabic headers are recognized automatically).
+2. **Add questions**: open **Question bank** and create questions (MCQ, true/false, fill-in-the-blanks, math formulas, images) — or import dozens at once via **Import…** (JSON format).
+3. **Create and export an exam**: open **Exams → New exam**, add your questions, click **Publish version**, then **Export for a class**. Fairmark generates one standalone `.html` file.
+4. **Run the exam in class**: copy that `.html` file to student computers (USB stick) and open it in any browser. Each student selects their name, answers, and saves their answer file (`.efsub.json`).
+5. **Grade and export to Massar**: collect the files (USB stick or **LocalSend**), click **Results → Import folder**, review /20 scores and item analysis, and click **Marks for Massar** for a ready-to-use Excel sheet.
+
+---
+
+## Key Features
 
 | Area | What the teacher can do |
 |---|---|
-| **Today** | See today's sessions and log each one in one click, with the lesson suggested from the progression. See sessions still to fill in, coverage per class, grading still waiting, and suggested support groups. |
-| **Planner** | Weekly timetable and school calendar (holidays), annual progression per class (auto-spread, copy from another class, Excel import), cahier de textes week by week, curriculum tree (subject → unit → lesson → objective). |
-| **Question bank** | 5,000+ questions stay fast: search, filters, rich editor with math (KaTeX), images, fill-in-the-blanks, objectives. |
-| **JSON / AI import** | Import dozens of questions at once from a JSON file, for example written by ChatGPT, Claude or Gemini from the instructions Fairmark copies for you. Preview before import, formulas checked (backslashes repaired), images and SVG drawings, duplicates skipped, optional draft exam. A bank exports to the same format for sharing. |
-| **Exams** | Build an exam, publish an immutable version, export one self-contained `exam.html` per class (works offline in old browsers, ES2017), print a paper version. |
-| **Results** | Import answer files from a folder or USB stick, or let Fairmark watch LocalSend's download folder. Tampered, duplicate or unknown files are reported, never imported. Item analysis, objective mastery, grade adjustments with a required reason, Excel and Massar exports. |
-| **AI grading** | A local model grades open answers criterion by criterion, with evidence and feedback. Doubtful grades go to a review list. The teacher can swap models at any time, and a “Check quality” button measures on their PC whether a model grades like them. Gemma 4 E2B suits even 4 GB laptops. A second model can be compared before its grades are adopted. Teacher adjustments always win. |
-| **Support** | Groups suggested from results ("6 students below 50 % on AN.2.2"), support sessions, follow-up assessment, before/after mastery. |
-| **Students** | Class rosters imported from Massar exports (Arabic headers supported). |
-| **Activity log** | Append-only, hash-chained, verifiable in one click. A signing key in Windows Credential Manager signs a checkpoint every day; codes written outside the PC (inspection report, paper cahier) are recorded as anchors. |
-| **Inspector Dossier** | One click exports a `.zip`: a printable report (coverage, cahier de textes, assessments, support groups, adjusted grades, AI grading, integrity page), the full signed log, students' answer files as evidence, and `verify.html`, which the inspector opens offline to get a green or red verdict. Students can be pseudonymized in the report. |
-| **From ExamForger v1** | One import brings over banks, questions (math and `[blanks]` converted, images), class lists, exams and results, with every grade exactly as in v1, from the ExamForger folder (never modified). |
+| **Today** | See today’s scheduled sessions and log each in one click with the planned lesson, track syllabus coverage per class, pending grading, and suggested support groups. |
+| **Planner** | Weekly timetable, school calendar (holidays), annual progression per class (auto-spread, copy, Excel import), weekly lesson log (*cahier de textes*), and curriculum tree (subject → unit → lesson → objective). |
+| **Question bank** | Smooth even with 5,000+ questions: instant search, filters, rich editor with math formulas (KaTeX), images, fill-in-the-blanks, and curriculum objectives. |
+| **JSON / AI import** | Import dozens of questions at once from a JSON file (for example generated with ChatGPT, Claude, or Gemini using the instructions Fairmark copies for you), with live preview, formula checks, images/SVG, and duplicate detection. |
+| **Offline exams** | Publish immutable versions, export one standalone `exam.html` per class (works offline even on older browsers, ES2017), or print a paper version. |
+| **Results & Paper exams** | Import from folder/USB or receive automatically via LocalSend (tampered or duplicate files are rejected), fast keyboard grid for paper exams, grade adjustments with required reason, Excel and Massar exports. |
+| **Optional local AI grading** | A local model (powered by bundled `llama.cpp` — no Ollama required) grades open answers criterion by criterion. Runs even on 4 GB RAM laptops (e.g. **Gemma 4 E2B**). Teacher adjustments always win. |
+| **Support groups** | Automatically suggests remediation groups from results (*“6 students below 50% on AN.2.2”*), tracks support sessions, and measures before/after mastery. |
+| **Students (Massar)** | Direct class roster import from Massar Excel files, updating existing students cleanly by Massar code without duplicates. |
+| **Tamper-evident log & Inspector Dossier** | Hash-chained activity log with Windows Credential Manager signing key and daily checkpoints. One click exports a `.zip` dossier with printable report, evidence files, and standalone `verify.html` (offline green/red verdict). |
+| **ExamForger v1 migration** | One-click import from your existing ExamForger folder (never modified), preserving all banks, images, classes, exams, and exact grades. |
 
-Status: version 0.10.0, ready for a pilot with a few teachers ([checklist](docs/08-pilot.md)). Open items: code signing of the installer and pilot feedback.
+---
 
-**User guides:** [Français](docs/guide/fr.md) · [العربية](docs/guide/ar.md) · [English](docs/guide/en.md)
+## Frequently Asked Questions (FAQ)
 
-## Installing on a teacher's PC
+**Is Fairmark free? Do I need an account?**
+Yes, Fairmark is 100% free and open source (GNU GPL v3). No account, registration, or internet connection is required.
 
-Fairmark is a Windows desktop app distributed as an **installer** (`Fairmark_<version>_x64-setup.exe`, NSIS):
+**Why does Windows show a blue SmartScreen warning during installation?**
+Windows shows this warning for all free open-source apps that have not purchased a commercial code-signing certificate. Click **More info → Run anyway** to proceed. You can also verify the file’s integrity using `SHA256SUMS.txt` on the [Releases page](https://github.com/Safouane/fairmark/releases/latest).
 
-- per-user install: **no administrator rights** needed;
-- works offline: the WebView2 runtime installer is embedded for PCs that don't have it;
-- data is stored in `%APPDATA%\app.fairmark.teacher\` (database, daily backups, AI models), so reinstalling or updating keeps it.
+**Is AI grading required? Do I need to install Ollama?**
+No. Fairmark works completely without AI (all closed question types and paper-exam entry work out of the box). If you want local AI grading for open answers, **Ollama is not required** — the `llama.cpp` engine is already built in. Simply add a `.gguf` model file (recommended: **Gemma 4 E2B Q4_K_M**, even on 4 GB laptops) under **Settings → AI grading**.
 
-To move Fairmark to another PC, copy the installer, run it, then copy the `%APPDATA%\app.fairmark.teacher\` folder from the old PC if you want to keep your data.
+**How do I move my data to another computer?**
+Install Fairmark on the new PC, then copy the `%APPDATA%\app.fairmark.teacher\` folder from the old PC to the new one.
 
-The installer is not code-signed yet, so Windows SmartScreen may warn the first time: choose *More info → Run anyway*.
+**Is Fairmark available for macOS or Linux?**
+The ready-to-install desktop package is currently built for **Windows 10/11 (64-bit)**. Student exam files (`exam.html`) and the inspector dossier verifier (`verify.html`) work offline in **any browser** on Windows, macOS, Linux, or Chromebook.
 
-### AI model (optional)
+---
 
-Ollama is **not** needed: the AI engine (llama.cpp) is included in the installer. All it takes is a `.gguf` model file, which Fairmark does not download (it never goes online):
+<details>
+<summary><strong>For Developers (Build from source, tests, and architecture)</strong></summary>
 
-1. On a PC with internet, download a model in GGUF format once, **Q4_K_M** version (with LM Studio, or on huggingface.co by searching the model name followed by "GGUF").
-2. Bring it to the teacher's PC (USB stick).
-3. **Settings → AI grading → Add a .gguf file…**, then **Check quality** (8 reference answers, a few minutes).
+### Prerequisites
 
-| PC | Tier | Examples | Size |
-|---|---|---|---|
-| 4 GB laptop | Light | **Gemma 4 E2B** (recommended) | 3.2 GB file, ≈ 1.5 GB in memory |
-| 8 GB or more | Standard | Gemma 4 E4B, Qwen3 4B | ≈ 2.5–5 GB |
+- Node.js 22.13+ (24 recommended) and pnpm 12 (`corepack enable`)
+- Rust stable (MSVC toolchain + Windows SDK on Windows)
+- WebView2 (preinstalled on Windows 10/11)
 
-Measured on the reference laptop (Acer Extensa, i5-10210U, 4 GB): Gemma 4 E2B grades in ≈ 27 s per answer with κ 0.91 agreement with the teacher; Gemma 3 1B is faster (17 s) but grades poorly (κ 0.17) and is not recommended.
-
-Fairmark shows whether each model fits the PC's memory. If Ollama is already installed, **Find Ollama models** adds its models in one click.
-
-## Trying it on your own PC
-
-**1. Browser preview (fastest, no Rust needed)**
+### Fast browser preview (no Rust needed)
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-Open http://localhost:5173. The preview runs SQLite in memory with demo data (5,000 questions, a curriculum, a class with a timetable and a term of lessons). Data resets on every reload.
+Open `http://localhost:5173`. The preview runs in-memory SQLite WASM with demo data (5,000 questions, a curriculum, a class, and a timetable) that resets on reload.
 
-**2. Desktop app in development mode**
-
-```bash
-node tools/fetch-llama.mjs
-pnpm tauri dev
-```
-
-This opens the real desktop window with the real database in `%APPDATA%\app.fairmark.teacher\`.
-
-**3. Build the installer**
+### Desktop app & Windows installer
 
 ```bash
-node tools/fetch-llama.mjs
-pnpm tauri build
+node tools/fetch-llama.mjs   # fetch pinned, SHA-256-verified llama.cpp binaries
+pnpm tauri dev               # launch desktop app in development mode
+pnpm tauri build             # build the Windows NSIS installer
+node tools/release.mjs       # assemble Fairmark-Setup-Windows-x64.exe, verify.html, guides, and SHA256SUMS.txt
 ```
 
-The installer is written to `apps/teacher/src-tauri/target/release/bundle/nsis/`. Run it like any setup program.
+### Common commands
 
-### Requirements for building
-
-- Node 22.13+ (24 recommended) and pnpm 12 (`corepack enable`)
-- Rust stable with the MSVC toolchain, plus the Windows SDK (Visual Studio Build Tools)
-- WebView2 (already on Windows 10/11)
-
-## Development
-
-| Command | What it does |
+| Command | Purpose |
 |---|---|
-| `pnpm test` | All unit tests (grading, log, planning, database, AI scoring, contrast checks) |
-| `pnpm typecheck` | Type-check every package and the Svelte app |
-| `pnpm dev` | Browser preview with demo data (see above) |
-| `pnpm tauri dev` / `pnpm tauri build` | Desktop app / Windows installer |
-| `node tools/fetch-llama.mjs` | Fetch the pinned, checksum-verified llama.cpp runtime into `apps/teacher/src-tauri/resources/llama` (not stored in git) |
-| `node --experimental-strip-types tools/llm-eval/run.mts --url http://127.0.0.1:8080 --label <name>` | Measure how closely a model grades like the teacher on the golden set |
+| `pnpm test` | All unit tests (grading, log, planning, database, AI scoring, WCAG AA contrast checks) |
+| `pnpm typecheck` | Type-check all workspace packages and the Svelte app |
+| `pnpm --filter @fairmark/teacher build` | Build student runtime (ES2017), dossier verifier, and teacher UI |
 | `pnpm --filter @fairmark/ui gen` | Regenerate `tokens.css` after editing `tokens.ts` |
-| `node tools/release.mjs` | After `pnpm tauri build`: gather the installer, a standalone `verify.html`, the guides and SHA256 checksums in `release/<version>/` |
-| `cd apps/teacher/src-tauri && cargo test` | Rust tests (database driver, spreadsheets, files, AI runtime, v1 import) |
+| `cd apps/teacher/src-tauri && cargo test --locked` | Rust tests (SQLite driver, spreadsheets, files, AI runtime, v1 import) |
 
-AI grading in the browser preview: start a `llama-server` yourself and put `VITE_LLAMA_URL=http://127.0.0.1:8080` in `apps/teacher/.env.development.local`.
+### Repository layout
 
-### Layout
-
-```
-packages/core          pure TypeScript: schemas, grading engine, AI prompts and scoring,
-                       hash-chained log, planning and coverage, analytics, i18n (fr/ar/en),
-                       inspector dossier, ExamForger v1 conversion
-packages/db            SQLite schema, migrations, repositories (tested on node:sqlite)
-packages/ui            design tokens (light/dark, AA-checked), base styles, fonts
-apps/teacher           SvelteKit SPA + Tauri 2 shell (src-tauri: SQLite driver, files,
-                       spreadsheets, llama-server sidecar, signing key, v1 reader)
-apps/student-runtime   the exam page students open: one self-contained HTML file
-apps/dossier-verifier  verify.html, shipped inside every dossier: offline green/red check
-tools/llm-eval         golden set and runner for comparing AI models
-tools/v1-fixture       builds a real ExamForger v1 database with v1's own code, for the import tests
-tools/bench-v1         benchmark of ExamForger v1 (see the audit)
-docs/                  design documents (below)
+```text
+packages/core          pure TypeScript: schemas, grading engine, AI prompts, hash-chained log,
+                       planning, analytics, i18n (fr/ar/en), inspector dossier, v1 import
+packages/db            SQLite schema, migrations, repositories
+packages/ui            design tokens (light/dark, WCAG AA), styles, OFL fonts
+apps/teacher           SvelteKit SPA + Tauri 2 shell (src-tauri: SQLite, files, Excel, llama-server)
+apps/student-runtime   standalone student exam page (single HTML file, ES2017)
+apps/dossier-verifier  standalone verify.html for offline dossier verification
+tools/                 fetch-llama.mjs, release.mjs, llm-eval, v1-fixture, bench-v1
+docs/                  user guides (fr/ar/en) and design documents (01–09)
 ```
 
-## Documentation
+### Design documents
 
-| Doc | Contents |
-|---|---|
-| [01 · Audit](docs/01-audit.md) | ExamForger v1 findings and measured performance at 5k questions / 500 students |
-| [02 · Architecture](docs/02-architecture.md) | Stack, data model, file formats, AI grading pipeline and model library |
-| [03 · Traceability](docs/03-traceability.md) | Activity log, hash chain, anchors, Inspector Dossier, event catalogue |
-| [04 · Features](docs/04-features.md) | Prioritized feature list |
-| [05 · Design system](docs/05-design-system.md) | Tokens, RTL, shell, interaction rules |
-| [06 · Brand](docs/06-brand.md) | Name, palette, typography |
-| [07 · Roadmap](docs/07-roadmap.md) | Phases 0–8 with exit criteria |
-| [08 · Release and pilot](docs/08-pilot.md) | Release build, clean-install and migration checklists, pilot plan |
-| [09 · Question files](docs/09-question-files.md) | The `fairmark-questions/1` format, import checks, export |
+- [01 · Audit](docs/01-audit.md) · [02 · Architecture](docs/02-architecture.md) · [03 · Traceability](docs/03-traceability.md)
+- [04 · Features](docs/04-features.md) · [05 · Design system](docs/05-design-system.md) · [06 · Brand](docs/06-brand.md)
+- [07 · Roadmap](docs/07-roadmap.md) · [08 · Release and pilot](docs/08-pilot.md) · [09 · Question files](docs/09-question-files.md)
+
+</details>
+
+---
+
+## Contact
+
+[SAF1](mailto:safouane.boudakkou@taalim.ma)
 
 ## License
 
-[GNU GPL v3](LICENSE), like ExamForger.
+Licensed under [GNU GPL v3](LICENSE).

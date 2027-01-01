@@ -1,6 +1,6 @@
 {
   "name": "@fairmark/student-runtime",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "The exam page students open from a USB stick: one self-contained HTML file, ES2017, no network.",

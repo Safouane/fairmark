@@ -6,7 +6,7 @@ Fairmark runs entirely on your computer, with no internet and no account. This g
 
 ## 1. Install
 
-1. Run `Fairmark_<version>_x64-setup.exe` (from a USB stick, for example). No administrator rights are needed.
+1. Run `Fairmark-Setup-Windows-x64.exe` (from a USB stick, for example). No administrator rights are needed.
 2. If Windows shows "Windows protected your PC", click **More info → Run anyway** (the program is not code-signed yet).
 3. Your data lives in `%APPDATA%\app.fairmark.teacher\`: the database, one automatic backup per day (`backups` folder) and AI models. Uninstalling or updating Fairmark does not remove it.
 

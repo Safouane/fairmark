@@ -1,6 +1,6 @@
 {
   "name": "@fairmark/ui",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Fairmark design tokens (light/dark, AA-checked), base styles and bundled fonts.",

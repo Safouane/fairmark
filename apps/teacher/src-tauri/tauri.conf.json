@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Fairmark",
-  "version": "0.10.0",
+  "version": "1.0.0",
   "identifier": "app.fairmark.teacher",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -28,13 +28,22 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "publisher": "SAF1",
+    "homepage": "https://github.com/Safouane/fairmark",
+    "license": "GPL-3.0-only",
     "category": "Education",
     "resources": { "resources/llama/*": "llama/" },
     "shortDescription": "Fair grades. Clear evidence.",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "windows": {
       "webviewInstallMode": { "type": "offlineInstaller" },
-      "nsis": { "installMode": "currentUser" }
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "languages": ["French", "Arabic", "English"],
+        "displayLanguageSelector": false
+      }
     }
   }
 }

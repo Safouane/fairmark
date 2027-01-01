@@ -1,6 +1,6 @@
 {
   "name": "@fairmark/db",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "SQLite schema, migrations and the transactional store (domain writes + activity log in one transaction).",

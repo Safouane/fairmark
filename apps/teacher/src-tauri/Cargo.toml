@@ -1,6 +1,6 @@
 [package]
 name = "fairmark"
-version = "0.10.0"
+version = "1.0.0"
 description = "Fairmark teacher desktop app"
 edition = "2021"
 rust-version = "1.80"

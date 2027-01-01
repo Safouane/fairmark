@@ -1,6 +1,6 @@
 {
   "name": "@fairmark/dossier-verifier",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "verify.html: the inspector opens it offline, drops in a Fairmark dossier ZIP and gets a green or red report.",

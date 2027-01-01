@@ -6,7 +6,7 @@ Fairmark fonctionne entièrement sur votre ordinateur, sans internet ni compte. 
 
 ## 1. Installer
 
-1. Lancez `Fairmark_<version>_x64-setup.exe` (depuis une clé USB, par exemple). Aucun droit administrateur n’est nécessaire.
+1. Lancez `Fairmark-Setup-Windows-x64.exe` (depuis une clé USB, par exemple). Aucun droit administrateur n’est nécessaire.
 2. Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur **Informations complémentaires → Exécuter quand même** (le programme n’est pas encore signé).
 3. Vos données sont dans `%APPDATA%\app.fairmark.teacher\` : la base, une sauvegarde automatique par jour (dossier `backups`) et les modèles d’IA. Désinstaller ou mettre à jour Fairmark ne les efface pas.
 
